@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tomorrow, After Christmas — 13-Colour Secret Draw</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tone.js for festive Web Audio reveal chimes (no external audio files needed) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <!-- Google Fonts: Inter & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Playfair Display', 'Georgia', 'serif'],
+          },
+          colors: {
+            navy: {
+              950: '#071426',
+              900: '#0B1D36',
+              800: '#132C4E',
+              700: '#1C3D6B',
+            },
+            champagne: {
+              200: '#F5E6C4',
+              300: '#EBD197',
+              400: '#DFB968',
+              500: '#C99B3B',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base festive background matching the recital poster */
+    body {
+      background: radial-gradient(circle at top center, #143258 0%, #0B1D36 55%, #06101F 100%);
+      color: #F8FAFC;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Fullscreen snow & confetti canvas behind UI */
+    #fxCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Foreground container above canvas */
+    .app-layer {
+      position: relative;
+      z-index: 10;
+    }
+
+    /* Gift box gentle wobble animation */
+    @keyframes giftFloat {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      25% { transform: translateY(-6px) rotate(-2deg); }
+      50% { transform: translateY(-10px) rotate(0deg); }
+      75% { transform: translateY(-6px) rotate(2deg); }
+    }
+
+    @keyframes giftShake {
+      0%, 100% { transform: translateX(0) rotate(0deg) scale(1.05); }
+      20% { transform: translateX(-8px) rotate(-6deg) scale(1.08); }
+      40% { transform: translateX(8px) rotate(6deg) scale(1.1); }
+      60% { transform: translateX(-6px) rotate(-4deg) scale(1.12); }
+      80% { transform: translateX(6px) rotate(4deg) scale(1.14); }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.75) translateY(20px); }
+      70% { opacity: 1; transform: scale(1.03) translateY(-4px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .animate-gift-float {
+      animation: giftFloat 3s ease-in-out infinite;
+    }
+
+    .animate-gift-shake {
+      animation: giftShake 0.55s ease-in-out forwards;
+    }
+
+    .animate-pop-in {
+      animation: popIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #071426;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1C3D6B;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #C99B3B;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-champagne-400 selection:text-navy-950">
+
+  <!-- Background Snowfall & Confetti Canvas -->
+  <canvas id="fxCanvas"></canvas>
+
+  <!-- Toast Notification Banner (No alert() used!) -->
+  <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-4">
+    <div id="toastBox" class="bg-champagne-400 text-navy-950 font-semibold px-5 py-3 rounded-full shadow-2xl border border-champagne-200 flex items-center gap-2 text-sm whitespace-nowrap">
+      <span id="toastMessage">Copied!</span>
+    </div>
+  </div>
+
+  <!-- Custom Confirmation Modal (No confirm() used!) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="bg-navy-900 border border-champagne-400/40 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <h3 id="confirmTitle" class="font-serif text-xl text-champagne-300 font-bold mb-2">Confirm Action</h3>
+      <p id="confirmBody" class="text-slate-300 text-sm mb-6">Are you sure?</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirmCancelBtn" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 text-sm font-medium transition">
+          Cancel
+        </button>
+        <button id="confirmOkBtn" class="px-4 py-2.5 rounded-xl bg-champagne-400 hover:bg-champagne-300 text-navy-950 text-sm font-bold transition">
+          Yes, Continue
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Application Layer -->
+  <main class="app-layer min-h-screen flex flex-col items-center px-4 py-6 sm:py-10">
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: ORGANIZER / HOST DASHBOARD                        -->
+    <!-- ========================================================= -->
+    <section id="hostView" class="hidden w-full max-w-4xl space-y-6">
+
+      <!-- Event Header Card -->
+      <header class="bg-navy-900/85 backdrop-blur-md border border-champagne-400/40 rounded-3xl p-6 sm:p-8 text-center shadow-2xl relative overflow-hidden">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/30 text-champagne-300 text-xs font-semibold tracking-wider uppercase mb-3">
+          <span>✨ Organizer Control Panel</span>
+        </div>
+        <h1 class="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-champagne-300 tracking-wide">
+          TOMORROW, AFTER CHRISTMAS
+        </h1>
+        <p class="text-slate-200 text-sm sm:text-base mt-2 font-medium">
+          A Post-Christmas Recital &amp; Final Recital Project by our Intern, <span class="text-champagne-200 font-semibold">Jay Nguyen</span>
+        </p>
+        <p class="text-slate-400 text-xs sm:text-sm mt-1">
+          Diploma of Music | Sabah Institute of Art &bull; Featuring OV Kids Vocal Ensemble
+        </p>
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-xs sm:text-sm text-champagne-200">
+          <span class="bg-navy-800/90 px-3 py-1.5 rounded-xl border border-champagne-400/20">📅 Sun, 27 Dec 2026</span>
+          <span class="bg-navy-800/90 px-3 py-1.5 rounded-xl border border-champagne-400/20">⏰ 3:00 PM (Arrive 2:45 PM)</span>
+          <span class="bg-navy-800/90 px-3 py-1.5 rounded-xl border border-champagne-400/20">📍 Oongisvoce Academy of Music</span>
+        </div>
+      </header>
+
+      <!-- Step 1: Base Hosting URL & Blind Mode Controls -->
+      <div class="bg-navy-900/80 backdrop-blur-md border border-slate-700/70 rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-champagne-300 flex items-center gap-2">
+              <span>🔗</span> 1. Your Hosted Web App Link
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Host this single HTML file on GitHub Pages, Netlify Drop, or Vercel, then confirm the URL below so guest links work on their phones.
+            </p>
+          </div>
+          <!-- Blind Mode Toggle (so organizer can also play without spoilers!) -->
+          <label class="inline-flex items-center gap-2.5 cursor-pointer bg-navy-800/90 px-3.5 py-2 rounded-xl border border-slate-700 shrink-0 self-start sm:self-auto">
+            <input type="checkbox" id="blindModeToggle" class="w-4 h-4 accent-champagne-400 rounded cursor-pointer" />
+            <span class="text-xs font-semibold text-slate-200">🙈 Hide Colours (Blind Mode)</span>
+          </label>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            type="url"
+            id="baseUrlInput"
+            placeholder="https://your-site.netlify.app/secret_colour_draw.html"
+            class="flex-1 bg-navy-950/90 border border-slate-700 focus:border-champagne-400 focus:outline-none rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500"
+          />
+          <button
+            id="resetUrlBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-xs font-semibold text-slate-200 border border-slate-700 transition shrink-0"
+          >
+            Use Current URL
+          </button>
+        </div>
+        <p id="localUrlWarning" class="hidden text-xs text-amber-300 bg-amber-500/10 border border-amber-400/30 rounded-xl px-3.5 py-2">
+          ⚠️ You are viewing this file locally or in a preview frame. Guests won't be able to open a local/preview link on their phones until you upload this HTML file (e.g. free via <strong>Netlify Drop</strong> or <strong>GitHub Pages</strong>) and paste the live URL above. You can still test everything right here using the <strong>Preview</strong> buttons!
+        </p>
+      </div>
+
+      <!-- Step 2: Enter 13 Guest Names -->
+      <div class="bg-navy-900/80 backdrop-blur-md border border-slate-700/70 rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-champagne-300 flex items-center gap-2">
+              <span>👥</span> 2. Enter Guest Names (Up to 13 Players)
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Each name will be randomly matched to 1 unique secret colour from the 13 colours below.
+            </p>
+          </div>
+          <button
+            id="fillSampleBtn"
+            type="button"
+            class="text-xs font-semibold text-champagne-300 hover:text-champagne-200 underline underline-offset-4 self-start sm:self-auto"
+          >
+            Fill Sample Names
+          </button>
+        </div>
+
+        <!-- 13 Colour Pills Preview -->
+        <div id="colourPaletteBar" class="flex flex-wrap gap-1.5"></div>
+
+        <!-- Guest Inputs Grid -->
+        <div id="guestInputsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5"></div>
+
+        <!-- Action Buttons -->
+        <div class="pt-2 flex flex-wrap items-center gap-3">
+          <button
+            id="drawBtn"
+            type="button"
+            class="flex-1 sm:flex-none px-6 py-3.5 rounded-2xl bg-gradient-to-r from-champagne-400 to-champagne-300 hover:from-champagne-300 hover:to-champagne-200 text-navy-950 font-extrabold text-sm sm:text-base shadow-lg shadow-champagne-500/20 transition transform active:scale-95 flex items-center justify-center gap-2"
+          >
+            <span>🎲</span> Shuffle &amp; Generate Secret Links
+          </button>
+          <button
+            id="clearAllBtn"
+            type="button"
+            class="px-4 py-3.5 rounded-2xl bg-navy-800 hover:bg-navy-700 text-slate-300 text-sm font-semibold border border-slate-700 transition"
+          >
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 3: Generated Secret Links & Manager Master List -->
+      <div id="resultsSection" class="hidden bg-navy-900/85 backdrop-blur-md border border-champagne-400/40 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-700/70 pb-4">
+          <div>
+            <h2 class="text-xl font-bold text-champagne-300 flex items-center gap-2">
+              <span>🎁</span> 3. Secret Guest Links Ready!
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">
+              Send each guest's link separately to your <strong>Manager</strong> (to forward) or directly to each guest!
+            </p>
+          </div>
+
+          <!-- Manager Export Controls -->
+          <div class="flex flex-wrap gap-2">
+            <button
+              id="copyMasterListBtn"
+              type="button"
+              class="px-3.5 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-champagne-200 border border-champagne-400/30 text-xs font-semibold transition flex items-center gap-1.5"
+            >
+              <span>📋</span> Copy Master List
+            </button>
+            <button
+              id="waManagerBtn"
+              type="button"
+              class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md"
+            >
+              <span>📲</span> WhatsApp Master List
+            </button>
+          </div>
+        </div>
+
+        <!-- Optional Manager WhatsApp Number for 1-Tap Separate Link Sending -->
+        <div class="bg-navy-950/75 border border-slate-700/80 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div class="flex-1">
+            <label for="managerPhoneInput" class="block text-xs font-bold text-champagne-300 mb-1">
+              📱 Manager’s WhatsApp Number (Optional — for 1-Tap Sending)
+            </label>
+            <input
+              type="tel"
+              id="managerPhoneInput"
+              placeholder="e.g. 60123456789 (with country code, no + or spaces)"
+              class="w-full bg-navy-900 border border-slate-700 focus:border-champagne-400 focus:outline-none rounded-xl px-3.5 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500"
+            />
+          </div>
+          <p class="text-[11px] text-slate-400 sm:max-w-xs leading-relaxed">
+            Key in your manager's number once so every <strong>"To Manager"</strong> button below opens their WhatsApp chat directly—no need to search their name 13 times!
+          </p>
+        </div>
+
+        <!-- Generated Guest Cards -->
+        <div id="resultsList" class="grid grid-cols-1 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: GUEST SECRET REVEAL EXPERIENCE                    -->
+    <!-- ========================================================= -->
+    <section id="guestView" class="hidden w-full max-w-lg flex flex-col items-center space-y-5 my-auto py-4">
+
+      <!-- Return to Host Bar (only shown when Organizer clicks "Preview") -->
+      <div id="previewBanner" class="hidden w-full bg-amber-500/20 border border-amber-400/50 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-amber-200">
+        <span>👀 <strong>Organizer Preview Mode</strong> — Testing guest experience</span>
+        <button id="exitPreviewBtn" type="button" class="px-3 py-1.5 rounded-lg bg-amber-400 text-navy-950 font-bold hover:bg-amber-300 transition">
+          Back to Host
+        </button>
+      </div>
+
+      <!-- Sound Toggle (top right) -->
+      <div class="w-full flex justify-between items-center px-1">
+        <span class="text-xs text-champagne-300/80 font-medium tracking-wider uppercase">🎄 27 Dec 2026 &bull; 3:00 PM</span>
+        <button id="soundToggleBtn" type="button" class="text-xs bg-navy-800/80 hover:bg-navy-700 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-full transition flex items-center gap-1.5">
+          <span id="soundIcon">🔊</span> <span id="soundLabel">Sound On</span>
+        </button>
+      </div>
+
+      <!-- Main Guest Card -->
+      <div class="w-full bg-navy-900/90 backdrop-blur-md border border-champagne-400/45 rounded-3xl p-6 sm:p-8 text-center shadow-2xl relative overflow-hidden">
+
+        <!-- Event Title -->
+        <p class="text-champagne-300 text-xs font-bold tracking-[0.2em] uppercase mb-1">✨ You’re Invited! ✨</p>
+        <h1 class="font-serif text-2xl sm:text-3xl font-bold text-champagne-300 leading-tight">
+          TOMORROW,<br />AFTER CHRISTMAS
+        </h1>
+        <p class="text-slate-300 text-xs mt-2">
+          Final Recital Project by <strong class="text-white">Jay Nguyen</strong> &bull; Featuring <strong class="text-white">OV Kids Vocal Ensemble</strong>
+        </p>
+        <p class="text-slate-400 text-[11px] mt-0.5">
+          Oongisvoce Academy of Music &bull; 13-Colour Dump &amp; Grab Gift Exchange
+        </p>
+
+        <hr class="border-champagne-400/20 my-5" />
+
+        <!-- STATE A: UNOPENED GIFT BOX -->
+        <div id="unopenedState" class="py-4 flex flex-col items-center">
+          <p class="text-slate-200 text-sm sm:text-base mb-1">
+            Hello, <span id="guestNamePre" class="text-champagne-300 font-extrabold text-lg">Guest</span>! 🎅
+          </p>
+          <p class="text-slate-400 text-xs mb-6 max-w-xs">
+            Make sure nobody is peeking over your shoulder, then tap your festive gift box to reveal your secret colour!
+          </p>
+
+          <!-- Interactive SVG Gift Box -->
+          <button
+            id="giftBoxBtn"
+            type="button"
+            aria-label="Unwrap your secret colour"
+            class="group relative focus:outline-none cursor-pointer p-4 rounded-3xl transition"
+          >
+            <!-- Soft golden aura behind box -->
+            <div class="absolute inset-0 bg-champagne-400/20 blur-2xl rounded-full group-hover:bg-champagne-400/35 transition"></div>
+
+            <div id="giftBoxGraphic" class="relative animate-gift-float">
+              <svg width="150" height="150" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg" class="drop-shadow-2xl">
+                <!-- Ribbon Bow -->
+                <path d="M80 44C65 22 40 24 44 40C47 50 67 48 80 46Z" fill="#EBD197" stroke="#C99B3B" stroke-width="3"/>
+                <path d="M80 44C95 22 120 24 116 40C113 50 93 48 80 46Z" fill="#EBD197" stroke="#C99B3B" stroke-width="3"/>
+                <circle cx="80" cy="45" r="8" fill="#DFB968" stroke="#9A7020" stroke-width="2.5"/>
+                <!-- Box Lid -->
+                <rect x="22" y="46" width="116" height="24" rx="6" fill="#B91C1C" stroke="#7F1D1D" stroke-width="3"/>
+                <rect x="70" y="46" width="20" height="24" fill="#DFB968"/>
+                <!-- Box Body -->
+                <rect x="30" y="70" width="100" height="72" rx="8" fill="#DC2626" stroke="#7F1D1D" stroke-width="3"/>
+                <rect x="70" y="70" width="20" height="72" fill="#DFB968"/>
+                <!-- Sparkles -->
+                <circle cx="24" cy="30" r="3" fill="#F5E6C4"/>
+                <circle cx="138" cy="34" r="2.5" fill="#F5E6C4"/>
+                <circle cx="144" cy="95" r="3" fill="#DFB968"/>
+              </svg>
+            </div>
+          </button>
+
+          <button
+            id="unwrapCtaBtn"
+            type="button"
+            class="mt-5 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-champagne-400 to-champagne-300 hover:from-champagne-300 hover:to-champagne-200 text-navy-950 font-extrabold text-sm sm:text-base shadow-xl shadow-champagne-500/25 transition transform active:scale-95"
+          >
+            ✨ Tap to Reveal My Secret Colour ✨
+          </button>
+        </div>
+
+        <!-- STATE B: REVEALED SECRET COLOUR -->
+        <div id="revealedState" class="hidden py-2 flex flex-col items-center animate-pop-in">
+          <p class="text-xs uppercase tracking-widest text-slate-400 font-semibold mb-1">Shhh... Strictly Secret For</p>
+          <h2 id="guestNamePost" class="text-2xl sm:text-3xl font-extrabold text-white mb-4">Guest Name</h2>
+
+          <!-- Big Glowing Colour Swatch Card -->
+          <div id="colourRevealCard" class="w-full rounded-2xl p-6 sm:p-7 shadow-2xl border-2 transition-all mb-5 relative overflow-hidden">
+            <div class="text-5xl sm:text-6xl mb-2" id="colourEmoji">❤️</div>
+            <p class="text-xs uppercase tracking-[0.2em] font-bold opacity-80 mb-1">Your Secret Colour Is</p>
+            <div id="colourNameDisplay" class="font-serif text-4xl sm:text-5xl font-extrabold tracking-wide uppercase">
+              RED
+            </div>
+          </div>
+
+          <!-- Quick Mission Box -->
+          <div class="w-full bg-navy-950/70 border border-champagne-400/25 rounded-2xl p-4 text-left text-xs sm:text-sm text-slate-200 space-y-2 mb-5">
+            <p class="font-bold text-champagne-300 flex items-center gap-1.5">
+              <span>🎯</span> Your Secret Mission:
+            </p>
+            <p>
+              Buy <strong class="text-white">12 similar items</strong> in <strong id="missionColourName" class="text-champagne-300">Red</strong> from <strong>Watsons, Guardian, Kaison, Ninso, Warehouse, or MR.DIY</strong>.
+            </p>
+            <p class="text-slate-400 text-xs">
+              Pack all 12 items inside <strong>one opaque (non-see-through) bag</strong>, bring an extra tote bag for your haul, and don't tell anyone your colour! 🤫
+            </p>
+          </div>
+
+          <!-- Privacy / Re-hide Button -->
+          <button
+            id="rehideBtn"
+            type="button"
+            class="px-5 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 text-xs font-semibold border border-slate-700 transition"
+          >
+            🙈 Hide Colour Again (Privacy Mode)
+          </button>
+        </div>
+
+        <!-- STATE C: INVALID TOKEN ERROR -->
+        <div id="errorState" class="hidden py-8 space-y-3">
+          <div class="text-4xl">❄️</div>
+          <h2 class="text-xl font-bold text-champagne-300">Oops! Secret Link Not Found</h2>
+          <p class="text-xs sm:text-sm text-slate-300 max-w-xs mx-auto">
+            This link looks incomplete or damaged. Please ask the organizer to re-send your personal secret link!
+          </p>
+        </div>
+      </div>
+
+      <!-- Collapsible Full Event & Game Rules Card -->
+      <details class="w-full bg-navy-900/85 backdrop-blur-md border border-slate-700/80 rounded-3xl p-5 shadow-xl group">
+        <summary class="cursor-pointer list-none flex items-center justify-between font-bold text-champagne-300 text-sm sm:text-base">
+          <span class="flex items-center gap-2">📜 Event Info &amp; 13-Colour Game Rules</span>
+          <span class="text-xs bg-navy-800 px-2.5 py-1 rounded-full text-slate-300 group-open:rotate-180 transition">▼</span>
+        </summary>
+
+        <div class="mt-4 pt-4 border-t border-slate-700/60 text-xs sm:text-sm text-slate-300 space-y-3 text-left">
+          <div class="bg-navy-950/60 rounded-xl p-3 space-y-1 text-champagne-200">
+            <p>📅 <strong>Sunday, 27 December 2026</strong></p>
+            <p>⏰ <strong>3:00 PM</strong> (Guests please arrive by 2:45 PM)</p>
+            <p>📍 <strong>Oongisvoce Academy of Music</strong></p>
+          </div>
+
+          <p class="font-bold text-champagne-300">HOW TO PREPARE (13 Players):</p>
+          <ol class="list-decimal list-inside space-y-1.5 text-slate-300">
+            <li><strong>Secret Colour:</strong> 1 unique colour per guest—keep it strictly secret! 🤫</li>
+            <li><strong>Buy 12 Similar Items:</strong> 12 items in your colour (identical or fun slight variations of the same type).</li>
+            <li><strong>No Budget Limit:</strong> Spend whatever fits your own budget (no min/max).</li>
+            <li><strong>Approved Stores ONLY:</strong> Watsons, Guardian, Kaison, Ninso, Warehouse, or MR.DIY.</li>
+            <li><strong>Follow the Colour (No Faking!):</strong> The actual item must be your colour—hiding a green item inside a white bag doesn't count! 👀</li>
+            <li><strong>Secret Bag:</strong> Pack all 12 items in one opaque/non-see-through bag so nobody can peek.</li>
+            <li><strong>All-Ages Friendly:</strong> New, unused, safe items only (no food, drinks, breakables, sharp items, or expired snacks 😂).</li>
+            <li><strong>Extra Tote Bag:</strong> Bring a bag to carry home your 12 new gifts! 🛍️</li>
+          </ol>
+
+          <p class="font-bold text-champagne-300 pt-1">HOW WE PLAY:</p>
+          <ul class="space-y-1 text-slate-300">
+            <li>🙌 Everyone gathers around the table, hands ready.</li>
+            <li>📢 Host calls out a colour—that player dumps all 12 items onto the table at once!</li>
+            <li>⚡ On <strong>"GO!"</strong>, scramble and grab ONE item as fast as you can! (No early grabbing, no swapping mid-round.)</li>
+            <li>🌈 Repeat for all 13 colours so everyone walks away with a full rainbow haul!</li>
+          </ul>
+          <p class="text-center font-semibold text-champagne-200 pt-2">Come for the music, stay for the chaos! 🎅🎶🔥</p>
+        </div>
+      </details>
+
+    </section>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION JAVASCRIPT                                    -->
+  <!-- ========================================================= -->
+  <script>
+    /**
+     * 13 Official Colours for "Tomorrow, After Christmas"
+     * Carefully calibrated with accessible background gradients & contrasting text colours.
+     */
+    const COLOURS = [
+      { id: 'red',      name: 'Red',      emoji: '❤️', bg: 'linear-gradient(135deg, #EF4444, #991B1B)', border: '#FCA5A5', text: '#FFFFFF', particle: '#EF4444' },
+      { id: 'green',    name: 'Green',    emoji: '💚', bg: 'linear-gradient(135deg, #22C55E, #166534)', border: '#86EFAC', text: '#FFFFFF', particle: '#22C55E' },
+      { id: 'white',    name: 'White',    emoji: '🤍', bg: 'linear-gradient(135deg, #FFFFFF, #E2E8F0)', border: '#CBD5E1', text: '#0F172A', particle: '#FFFFFF' },
+      { id: 'yellow',   name: 'Yellow',   emoji: '💛', bg: 'linear-gradient(135deg, #FACC15, #CA8A04)', border: '#FEF08A', text: '#0F172A', particle: '#FACC15' },
+      { id: 'orange',   name: 'Orange',   emoji: '🧡', bg: 'linear-gradient(135deg, #FB923C, #C2410C)', border: '#FED7AA', text: '#FFFFFF', particle: '#F97316' },
+      { id: 'blue',     name: 'Blue',     emoji: '💙', bg: 'linear-gradient(135deg, #3B82F6, #1E3A8A)', border: '#93C5FD', text: '#FFFFFF', particle: '#3B82F6' },
+      { id: 'skyblue',  name: 'Sky Blue', emoji: '🩵', bg: 'linear-gradient(135deg, #7DD3FC, #0284C7)', border: '#BAE6FD', text: '#082F49', particle: '#38BDF8' },
+      { id: 'purple',   name: 'Purple',   emoji: '💜', bg: 'linear-gradient(135deg, #A855F7, #581C87)', border: '#D8B4FE', text: '#FFFFFF', particle: '#A855F7' },
+      { id: 'pink',     name: 'Pink',     emoji: '🩷', bg: 'linear-gradient(135deg, #F472B6, #BE185D)', border: '#FBCFE8', text: '#FFFFFF', particle: '#EC4899' },
+      { id: 'brown',    name: 'Brown',    emoji: '🤎', bg: 'linear-gradient(135deg, #A16207, #451A03)', border: '#FDE68A', text: '#FFFFFF', particle: '#92400E' },
+      { id: 'black',    name: 'Black',    emoji: '🖤', bg: 'linear-gradient(135deg, #334155, #020617)', border: '#94A3B8', text: '#FFFFFF', particle: '#64748B' },
+      { id: 'silver',   name: 'Silver',   emoji: '🩶', bg: 'linear-gradient(135deg, #E2E8F0, #64748B)', border: '#F1F5F9', text: '#0F172A', particle: '#CBD5E1' },
+      { id: 'gold',     name: 'Gold',     emoji: '⭐', bg: 'linear-gradient(135deg, #FDE047, #B45309)', border: '#FEF08A', text: '#1E1B4B', particle: '#F59E0B' }
+    ];
+
+    // Secret key used to obfuscate guest name & colour in the URL token
+    const OBFUSCATION_KEY = 'OV_XMAS_2026_JAY';
+
+    // App State
+    let assignments = []; // [{ name, colour, token }]
+    let soundEnabled = true;
+    let isPreviewMode = false;
+    let currentGuestReveal = null;
+
+    // =========================================================
+    // TOKEN ENCODING / DECODING (Stateless & Tamper-Resistant)
+    // =========================================================
+    function encodeSecretToken(name, colourId) {
+      try {
+        const payload = JSON.stringify({ n: name, c: colourId });
+        const bytes = new TextEncoder().encode(payload);
+        const keyBytes = new TextEncoder().encode(OBFUSCATION_KEY);
+        const xored = new Uint8Array(bytes.length);
+        for (let i = 0; i < bytes.length; i++) {
+          xored[i] = bytes[i] ^ keyBytes[i % keyBytes.length];
+        }
+        let binary = '';
+        for (let i = 0; i < xored.length; i++) {
+          binary += String.fromCharCode(xored[i]);
+        }
+        // Convert to URL-safe Base64
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      } catch (err) {
+        console.error('Encoding failed:', err);
+        return '';
+      }
+    }
+
+    function decodeSecretToken(token) {
+      try {
+        if (!token || typeof token !== 'string') return null;
+        let base64 = token.replace(/-/g, '+').replace(/_/g, '/');
+        while (base64.length % 4) base64 += '=';
+        const binary = atob(base64);
+        const xored = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          xored[i] = binary.charCodeAt(i);
+        }
+        const keyBytes = new TextEncoder().encode(OBFUSCATION_KEY);
+        const bytes = new Uint8Array(xored.length);
+        for (let i = 0; i < xored.length; i++) {
+          bytes[i] = xored[i] ^ keyBytes[i % keyBytes.length];
+        }
+        const jsonStr = new TextDecoder().decode(bytes);
+        const data = JSON.parse(jsonStr);
+        if (!data || !data.n || !data.c) return null;
+        const colourObj = COLOURS.find(col => col.id === data.c);
+        if (!colourObj) return null;
+        return { name: data.n, colour: colourObj };
+      } catch (err) {
+        console.error('Decoding failed:', err);
+        return null;
+      }
+    }
+
+    // =========================================================
+    // UI HELPERS (Toast, Confirm Modal, Clipboard Copy)
+    // =========================================================
+    let toastTimeout = null;
+    function showToast(message) {
+      const container = document.getElementById('toastContainer');
+      const msgEl = document.getElementById('toastMessage');
+      msgEl.textContent = message;
+      container.classList.remove('opacity-0', 'translate-y-4');
+      container.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        container.classList.add('opacity-0', 'translate-y-4');
+        container.classList.remove('opacity-100', 'translate-y-0');
+      }, 2600);
+    }
+
+    function showConfirm(title, body, onConfirm) {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmBody').textContent = body;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cancelBtn = document.getElementById('confirmCancelBtn');
+      const okBtn = document.getElementById('confirmOkBtn');
+
+      const close = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      cancelBtn.onclick = close;
+      okBtn.onclick = () => {
+        close();
+        onConfirm();
+      };
+    }
+
+    // Reliable iframe-safe clipboard copy using document.execCommand('copy')
+    function copyTextToClipboard(text, successMsg = 'Copied to clipboard!') {
+      try {
+        const textArea = document.createElement('textarea');
+        textArea.value = text;
+        textArea.style.position = 'fixed';
+        textArea.style.top = '-9999px';
+        textArea.style.left = '-9999px';
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        const successful = document.execCommand('copy');
+        document.body.removeChild(textArea);
+        if (successful) {
+          showToast(successMsg);
+        } else {
+          showToast('Could not copy automatically. Please copy manually.');
+        }
+      } catch (err) {
+        console.error('Copy error:', err);
+        showToast('Copy failed. Please select and copy manually.');
+      }
+    }
+
+    // =========================================================
+    // FESTIVE WEB AUDIO CHIME (Tone.js)
+    // =========================================================
+    async function playFestiveRevealSound() {
+      if (!soundEnabled || typeof Tone === 'undefined') return;
+      try {
+        await Tone.start();
+        const synth = new Tone.PolySynth(Tone.Synth, {
+          oscillator: { type: 'triangle' },
+          envelope: { attack: 0.02, decay: 0.35, sustain: 0.1, release: 1.2 }
+        }).toDestination();
+        synth.volume.value = -8;
+
+        const now = Tone.now();
+        // Sparkly magical Christmas arpeggio (C major 9)
+        synth.triggerAttackRelease('C5', '8n', now);
+        synth.triggerAttackRelease('E5', '8n', now + 0.08);
+        synth.triggerAttackRelease('G5', '8n', now + 0.16);
+        synth.triggerAttackRelease('B5', '8n', now + 0.24);
+        synth.triggerAttackRelease(['C6', 'E6', 'G6'], '2n', now + 0.34);
+      } catch (err) {
+        console.warn('Audio playback skipped:', err);
+      }
+    }
+
+    // =========================================================
+    // CANVAS SNOWFALL & CONFETTI ENGINE
+    // =========================================================
+    const canvas = document.getElementById('fxCanvas');
+    const ctx = canvas.getContext('2d');
+    let snowflakes = [];
+    let confettiParticles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      initSnowflakes();
+    }
+
+    function initSnowflakes() {
+      const count = Math.min(90, Math.floor((canvas.width * canvas.height) / 14000));
+      snowflakes = [];
+      for (let i = 0; i < count; i++) {
+        snowflakes.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 2.6 + 1,
+          vy: Math.random() * 1.1 + 0.35,
+          vx: (Math.random() - 0.5) * 0.5,
+          alpha: Math.random() * 0.6 + 0.25,
+          wobble: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function launchConfettiBurst(primaryHex) {
+      const palette = [primaryHex, '#EBD197', '#DFB968', '#FFFFFF', primaryHex];
+      const cx = canvas.width / 2;
+      const cy = canvas.height * 0.42;
+
+      for (let i = 0; i < 110; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 11 + 3;
+        confettiParticles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 4,
+          size: Math.random() * 7 + 4,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          rotation: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 14,
+          life: 1.0,
+          decay: Math.random() * 0.008 + 0.006
+        });
+      }
+    }
+
+    function animateCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 1. Render Snowflakes
+      for (const f of snowflakes) {
+        f.wobble += 0.015;
+        f.y += f.vy;
+        f.x += f.vx + Math.sin(f.wobble) * 0.35;
+
+        if (f.y > canvas.height + 5) {
+          f.y = -5;
+          f.x = Math.random() * canvas.width;
+        }
+        if (f.x > canvas.width + 5) f.x = -5;
+        if (f.x < -5) f.x = canvas.width + 5;
+
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+        ctx.fill();
+      }
+
+      // 2. Render Confetti Burst Particles
+      for (let i = confettiParticles.length - 1; i >= 0; i--) {
+        const p = confettiParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.22; // gravity
+        p.vx *= 0.985; // air drag
+        p.rotation += p.vRot;
+        p.life -= p.decay;
+
+        if (p.life <= 0) {
+          confettiParticles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rotation * Math.PI) / 180);
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(animateCanvas);
+    }
+
+    // =========================================================
+    // HOST DASHBOARD LOGIC
+    // =========================================================
+    function buildHostUI() {
+      // Populate 13 colour pills
+      const paletteBar = document.getElementById('colourPaletteBar');
+      paletteBar.innerHTML = '';
+      COLOURS.forEach(c => {
+        const pill = document.createElement('span');
+        pill.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-navy-950/80 border border-slate-700 text-slate-200';
+        pill.innerHTML = `<span>${c.emoji}</span><span>${c.name}</span>`;
+        paletteBar.appendChild(pill);
+      });
+
+      // Populate 13 guest input slots
+      const grid = document.getElementById('guestInputsGrid');
+      grid.innerHTML = '';
+      for (let i = 1; i <= 13; i++) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'relative flex items-center';
+        wrapper.innerHTML = `
+          <span class="absolute left-3 text-xs font-bold text-champagne-400/80 select-none">${i}.</span>
+          <input
+            type="text"
+            data-guest-slot="${i}"
+            placeholder="Guest ${i} name..."
+            class="guest-name-input w-full bg-navy-950/90 border border-slate-700 focus:border-champagne-400 focus:outline-none rounded-xl pl-9 pr-3 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition"
+          />
+        `;
+        grid.appendChild(wrapper);
+      }
+
+      // Detect current URL
+      setDefaultBaseUrl();
+    }
+
+    function setDefaultBaseUrl() {
+      const cleanUrl = window.location.href.split('?')[0].split('#')[0];
+      const baseInput = document.getElementById('baseUrlInput');
+      baseInput.value = cleanUrl;
+
+      const isLocal = cleanUrl.startsWith('file:') || cleanUrl.startsWith('about:') || cleanUrl.startsWith('blob:') || cleanUrl.includes('localhost') || cleanUrl.includes('127.0.0.1');
+      const warningEl = document.getElementById('localUrlWarning');
+      if (isLocal) {
+        warningEl.classList.remove('hidden');
+      } else {
+        warningEl.classList.add('hidden');
+      }
+    }
+
+    function getGuestLink(token) {
+      const base = (document.getElementById('baseUrlInput').value || '').trim().split('?')[0].split('#')[0];
+      return `${base}?s=${encodeURIComponent(token)}`;
+    }
+
+    function fisherYatesShuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function generateAssignments() {
+      const inputs = Array.from(document.querySelectorAll('.guest-name-input'));
+      const names = inputs.map(el => el.value.trim()).filter(Boolean);
+
+      if (names.length < 2) {
+        showToast('Please enter at least 2 guest names first!');
+        return;
+      }
+
+      const runDraw = () => {
+        const shuffledColours = fisherYatesShuffle(COLOURS);
+        assignments = names.map((name, idx) => {
+          const colour = shuffledColours[idx];
+          const token = encodeSecretToken(name, colour.id);
+          return { name, colour, token, sent: false };
+        });
+
+        renderResults();
+        showToast(`🎉 Generated ${assignments.length} secret colour links!`);
+        document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+
+      if (assignments.length > 0) {
+        showConfirm(
+          'Re-Shuffle Secret Colours?',
+          'This will generate brand new secret colours and links for everyone. Previously sent links will no longer match the new draw.',
+          runDraw
+        );
+      } else {
+        runDraw();
+      }
+    }
+
+    function getSanitizedManagerPhone() {
+      const raw = (document.getElementById('managerPhoneInput')?.value || '').trim();
+      return raw.replace(/\D/g, '');
+    }
+
+    function openWhatsAppChat(message, phone = '') {
+      const encoded = encodeURIComponent(message);
+      const url = phone ? `https://wa.me/${phone}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function renderResults() {
+      const section = document.getElementById('resultsSection');
+      const list = document.getElementById('resultsList');
+      const isBlind = document.getElementById('blindModeToggle').checked;
+
+      if (assignments.length === 0) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      section.classList.remove('hidden');
+      list.innerHTML = '';
+
+      assignments.forEach((item, index) => {
+        const link = getGuestLink(item.token);
+        const card = document.createElement('div');
+        card.className = 'bg-navy-950/80 border border-slate-700/80 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:border-champagne-400/40 transition';
+
+        const colourBadge = isBlind
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">🙈 Hidden</span>`
+          : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border" style="background:${item.colour.bg}; color:${item.colour.text}; border-color:${item.colour.border};">${item.colour.emoji} ${item.colour.name}</span>`;
+
+        const sentBadge = item.sent
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">✅ Sent</span>`
+          : '';
+
+        card.innerHTML = `
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-bold text-champagne-400/80">#${index + 1}</span>
+              <span class="font-bold text-white text-sm sm:text-base truncate">${escapeHtml(item.name)}</span>
+              ${colourBadge}
+              ${sentBadge}
+            </div>
+            <p class="text-[11px] text-slate-400 truncate mt-1 font-mono max-w-md">${escapeHtml(link)}</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" data-action="wa-manager" data-idx="${index}" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow-sm">
+              📲 To Manager
+            </button>
+            <button type="button" data-action="wa-guest" data-idx="${index}" class="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-semibold transition">
+              💬 To Guest
+            </button>
+            <button type="button" data-action="copy-msg" data-idx="${index}" class="px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-100 text-xs font-semibold border border-slate-700 transition">
+              📋 Copy Msg
+            </button>
+            <button type="button" data-action="preview" data-idx="${index}" class="px-3 py-2 rounded-xl bg-champagne-400/20 hover:bg-champagne-400/30 text-champagne-200 text-xs font-semibold border border-champagne-400/30 transition">
+              👀 Preview
+            </button>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+
+      // Delegate button clicks inside resultsList
+      list.onclick = (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const idx = parseInt(btn.dataset.idx, 10);
+        const item = assignments[idx];
+        if (!item) return;
+
+        const action = btn.dataset.action;
+        const link = getGuestLink(item.token);
+        const waMsg = buildGuestWhatsAppMessage(item.name, link);
+
+        if (action === 'copy-msg') {
+          copyTextToClipboard(waMsg, `Copied ${item.name}'s WhatsApp message!`);
+        } else if (action === 'wa-manager') {
+          const managerPhone = getSanitizedManagerPhone();
+          openWhatsAppChat(waMsg, managerPhone);
+          item.sent = true;
+          renderResults();
+        } else if (action === 'wa-guest') {
+          openWhatsAppChat(waMsg);
+          item.sent = true;
+          renderResults();
+        } else if (action === 'preview') {
+          openGuestView(item.token, true);
+        }
+      };
+    }
+
+    function buildGuestWhatsAppMessage(name, link) {
+      return `Hi ${name.toUpperCase()}, your secret colour is:\n${link}\nClick the link to reveal your colour! See you on Sunday, 27 Dec at 3:00 PM. Join the gifts chaos~ 🎄🎁🔥`;
+    }
+
+    function buildManagerMasterListText() {
+      let text = `🎄 *MASTER LIST — TOMORROW, AFTER CHRISTMAS* 🎄\n`;
+      text += `📅 Sun, 27 Dec 2026 | 3:00 PM | Oongisvoce Academy of Music\n`;
+      text += `🎁 *13-Colour Dump & Grab Assignments (${assignments.length} Players):*\n\n`;
+
+      assignments.forEach((item, idx) => {
+        text += `${idx + 1}. *${item.name}* — ${item.colour.emoji} ${item.colour.name}\n`;
+      });
+
+      text += `\n🤫 _Strictly confidential — Manager reference only!_`;
+      return text;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================
+    // GUEST REVEAL VIEW LOGIC
+    // =========================================================
+    function openGuestView(token, preview = false) {
+      isPreviewMode = preview;
+      document.getElementById('hostView').classList.add('hidden');
+      document.getElementById('guestView').classList.remove('hidden');
+
+      const previewBanner = document.getElementById('previewBanner');
+      if (preview) {
+        previewBanner.classList.remove('hidden');
+      } else {
+        previewBanner.classList.add('hidden');
+      }
+
+      const unopenedEl = document.getElementById('unopenedState');
+      const revealedEl = document.getElementById('revealedState');
+      const errorEl = document.getElementById('errorState');
+
+      unopenedEl.classList.add('hidden');
+      revealedEl.classList.add('hidden');
+      errorEl.classList.add('hidden');
+
+      // Reset gift box animation
+      const graphic = document.getElementById('giftBoxGraphic');
+      graphic.classList.remove('animate-gift-shake');
+      graphic.classList.add('animate-gift-float');
+
+      const decoded = decodeSecretToken(token);
+      if (!decoded) {
+        errorEl.classList.remove('hidden');
+        return;
+      }
+
+      currentGuestReveal = decoded;
+      document.getElementById('guestNamePre').textContent = decoded.name;
+      document.getElementById('guestNamePost').textContent = decoded.name;
+      document.getElementById('colourEmoji').textContent = decoded.colour.emoji;
+      document.getElementById('colourNameDisplay').textContent = decoded.colour.name;
+      document.getElementById('missionColourName').textContent = decoded.colour.name;
+
+      const card = document.getElementById('colourRevealCard');
+      card.style.background = decoded.colour.bg;
+      card.style.borderColor = decoded.colour.border;
+      card.style.color = decoded.colour.text;
+
+      unopenedEl.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function triggerUnwrapAnimation() {
+      if (!currentGuestReveal) return;
+      const graphic = document.getElementById('giftBoxGraphic');
+      graphic.classList.remove('animate-gift-float');
+      graphic.classList.add('animate-gift-shake');
+
+      // Play festive sound
+      playFestiveRevealSound();
+
+      setTimeout(() => {
+        document.getElementById('unopenedState').classList.add('hidden');
+        document.getElementById('revealedState').classList.remove('hidden');
+        launchConfettiBurst(currentGuestReveal.colour.particle);
+      }, 520);
+    }
+
+    // =========================================================
+    // INITIALIZATION & EVENT LISTENERS
+    // =========================================================
+    function initApp() {
+      buildHostUI();
+
+      // Wire Host Controls
+      document.getElementById('resetUrlBtn').addEventListener('click', () => {
+        setDefaultBaseUrl();
+        renderResults();
+        showToast('URL updated to current address.');
+      });
+
+      document.getElementById('baseUrlInput').addEventListener('input', () => {
+        if (assignments.length > 0) renderResults();
+      });
+
+      document.getElementById('blindModeToggle').addEventListener('change', () => {
+        if (assignments.length > 0) renderResults();
+      });
+
+      document.getElementById('fillSampleBtn').addEventListener('click', () => {
+        const sampleNames = [
+          'Jay Nguyen', 'Sarah', 'Daniel', 'Aisyah', 'Marcus',
+          'Chloe', 'Ryan', 'Mei Ling', 'Farah', 'Kevin',
+          'Nadia', 'Darren', 'Hannah'
+        ];
+        const inputs = document.querySelectorAll('.guest-name-input');
+        inputs.forEach((el, i) => {
+          el.value = sampleNames[i] || '';
+        });
+        showToast('Filled 13 sample names!');
+      });
+
+      document.getElementById('clearAllBtn').addEventListener('click', () => {
+        showConfirm(
+          'Clear All Names & Results?',
+          'This will clear all entered guest names and the current draw.',
+          () => {
+            document.querySelectorAll('.guest-name-input').forEach(el => (el.value = ''));
+            assignments = [];
+            renderResults();
+            showToast('Cleared all names.');
+          }
+        );
+      });
+
+      document.getElementById('drawBtn').addEventListener('click', generateAssignments);
+
+      document.getElementById('copyMasterListBtn').addEventListener('click', () => {
+        if (assignments.length === 0) return;
+        copyTextToClipboard(buildManagerMasterListText(), '📋 Manager Master List copied!');
+      });
+
+      document.getElementById('waManagerBtn').addEventListener('click', () => {
+        if (assignments.length === 0) return;
+        const msg = buildManagerMasterListText();
+        const managerPhone = getSanitizedManagerPhone();
+        openWhatsAppChat(msg, managerPhone);
+      });
+
+      // Wire Guest Reveal Controls
+      document.getElementById('giftBoxBtn').addEventListener('click', triggerUnwrapAnimation);
+      document.getElementById('unwrapCtaBtn').addEventListener('click', triggerUnwrapAnimation);
+
+      document.getElementById('rehideBtn').addEventListener('click', () => {
+        document.getElementById('revealedState').classList.add('hidden');
+        const graphic = document.getElementById('giftBoxGraphic');
+        graphic.classList.remove('animate-gift-shake');
+        graphic.classList.add('animate-gift-float');
+        document.getElementById('unopenedState').classList.remove('hidden');
+      });
+
+      document.getElementById('exitPreviewBtn').addEventListener('click', () => {
+        document.getElementById('guestView').classList.add('hidden');
+        document.getElementById('hostView').classList.remove('hidden');
+      });
+
+      document.getElementById('soundToggleBtn').addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+        document.getElementById('soundLabel').textContent = soundEnabled ? 'Sound On' : 'Muted';
+      });
+
+      // Route based on URL parameter (?s=...) or hash (#s=...)
+      const urlParams = new URLSearchParams(window.location.search);
+      let secretToken = urlParams.get('s');
+      if (!secretToken && window.location.hash.startsWith('#s=')) {
+        secretToken = decodeURIComponent(window.location.hash.slice(3));
+      }
+
+      if (secretToken) {
+        openGuestView(secretToken, false);
+      } else {
+        document.getElementById('hostView').classList.remove('hidden');
+      }
+    }
+
+    // Start canvas & app cleanly on window load
+    window.addEventListener('resize', resizeCanvas);
+    window.onload = function () {
+      resizeCanvas();
+      animateCanvas();
+      initApp();
+    };
+  </script>
+</body>
+</html>
