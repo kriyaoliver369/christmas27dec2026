@@ -91,6 +91,14 @@
       100% { opacity: 1; transform: scale(1) translateY(0); }
     }
 
+    @keyframes errorShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
     .animate-gift-float {
       animation: giftFloat 3s ease-in-out infinite;
     }
@@ -101,6 +109,10 @@
 
     .animate-pop-in {
       animation: popIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .animate-error-shake {
+      animation: errorShake 0.4s ease-in-out;
     }
 
     /* Custom subtle scrollbar */
@@ -151,12 +163,71 @@
   <main class="app-layer min-h-screen flex flex-col items-center px-4 py-6 sm:py-10">
 
     <!-- ========================================================= -->
+    <!-- VIEW 0: ORGANIZER PASSWORD GATE                           -->
+    <!-- ========================================================= -->
+    <section id="gateView" class="hidden w-full max-w-md my-auto py-6">
+      <div id="gateCard" class="bg-navy-900/90 backdrop-blur-md border border-champagne-400/45 rounded-3xl p-6 sm:p-8 text-center shadow-2xl space-y-5">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-champagne-400/15 border border-champagne-400/35 text-2xl mx-auto">
+          🔒
+        </div>
+
+        <div>
+          <p class="text-champagne-300 text-xs font-bold tracking-[0.2em] uppercase mb-1">🎄✨ Jay’s Recital ✨🎄</p>
+          <h1 class="font-serif text-2xl sm:text-3xl font-bold text-champagne-300 leading-tight">
+            TOMORROW, AFTER CHRISTMAS
+          </h1>
+          <p class="text-slate-300 text-xs mt-1.5">
+            Featuring <strong class="text-white">TUNI ROMBITUON</strong> (OV Kids Vocal Ensemble)
+          </p>
+        </div>
+
+        <div class="bg-navy-950/70 border border-slate-700/80 rounded-2xl p-3.5 text-xs text-slate-300 leading-relaxed">
+          <p class="font-semibold text-champagne-200 mb-1">🎁 Looking for your secret colour?</p>
+          <p>
+            Guests should open the <strong>personal secret link</strong> sent to them on WhatsApp. This main page is restricted to the event organizer.
+          </p>
+        </div>
+
+        <form id="gateForm" class="space-y-3 text-left">
+          <label for="gatePasswordInput" class="block text-xs font-bold text-champagne-300">
+            Organizer Passcode
+          </label>
+          <input
+            type="password"
+            id="gatePasswordInput"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="Enter passcode..."
+            class="w-full bg-navy-950/90 border border-slate-700 focus:border-champagne-400 focus:outline-none rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-500 tracking-widest text-center"
+          />
+          <p id="gateErrorMsg" class="hidden text-xs text-rose-400 text-center font-medium">
+            ❌ Incorrect passcode. Please try again.
+          </p>
+          <button
+            type="submit"
+            class="w-full px-6 py-3.5 rounded-2xl bg-gradient-to-r from-champagne-400 to-champagne-300 hover:from-champagne-300 hover:to-champagne-200 text-navy-950 font-extrabold text-sm shadow-lg shadow-champagne-500/20 transition transform active:scale-95"
+          >
+            🔓 Unlock Organizer Dashboard
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
     <!-- VIEW 1: ORGANIZER / HOST DASHBOARD                        -->
     <!-- ========================================================= -->
     <section id="hostView" class="hidden w-full max-w-4xl space-y-6">
 
       <!-- Event Header Card -->
       <header class="bg-navy-900/85 backdrop-blur-md border border-champagne-400/40 rounded-3xl p-6 sm:p-8 text-center shadow-2xl relative overflow-hidden">
+        <button
+          id="lockHostBtn"
+          type="button"
+          class="absolute top-4 right-4 px-3 py-1.5 rounded-xl bg-navy-800/90 hover:bg-navy-700 border border-slate-700 text-xs font-semibold text-slate-200 transition flex items-center gap-1"
+        >
+          <span>🔒</span> Lock
+        </button>
+
         <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/30 text-champagne-300 text-xs font-semibold tracking-wider uppercase mb-3">
           <span>✨ Organizer Control Panel</span>
         </div>
@@ -520,6 +591,11 @@
     // Secret key used to obfuscate guest name & colour in the URL token
     const OBFUSCATION_KEY = 'OV_XMAS_2026_JAY';
 
+    // Organizer Gate Passcode Hashes (SHA-256 + local file:// fallback)
+    const GATE_SHA256_HASH = 'd3e8b8705db68416c44f58f5b40cdcc77925b0aa4519f7640273096956a98636';
+    const GATE_FNV_HASH = '79aa10d0';
+    const GATE_SESSION_KEY = 'ov_xmas_2026_host_unlocked';
+
     // Browser storage key (persists across refreshes & HTML updates until cleared)
     const STORAGE_KEY = 'ov_xmas_2026_saved_draw_v1';
 
@@ -545,6 +621,56 @@
     let soundEnabled = true;
     let isPreviewMode = false;
     let currentGuestReveal = null;
+    let hostInitialized = false;
+
+    // =========================================================
+    // ORGANIZER GATE VERIFICATION
+    // =========================================================
+    async function verifyGatePasscode(input) {
+      const cleaned = String(input || '').trim();
+      if (!cleaned) return false;
+
+      if (window.crypto && window.crypto.subtle) {
+        const bytes = new TextEncoder().encode(cleaned);
+        const hashBuffer = await window.crypto.subtle.digest('SHA-256', bytes);
+        const hashHex = Array.from(new Uint8Array(hashBuffer))
+          .map(b => b.toString(16).padStart(2, '0'))
+          .join('');
+        return hashHex === GATE_SHA256_HASH;
+      }
+
+      // Fallback for non-HTTPS local file:// preview
+      let h = 2166136261;
+      for (let i = 0; i < cleaned.length; i++) {
+        h ^= cleaned.charCodeAt(i);
+        h = Math.imul(h, 16777619) >>> 0;
+      }
+      return h.toString(16).padStart(8, '0') === GATE_FNV_HASH;
+    }
+
+    function openHostDashboard() {
+      document.getElementById('gateView').classList.add('hidden');
+      document.getElementById('guestView').classList.add('hidden');
+      document.getElementById('hostView').classList.remove('hidden');
+
+      if (!hostInitialized) {
+        buildHostUI();
+        restoreInitialState();
+        hostInitialized = true;
+      }
+    }
+
+    function lockHostDashboard() {
+      try {
+        sessionStorage.removeItem(GATE_SESSION_KEY);
+      } catch (err) {}
+      document.getElementById('hostView').classList.add('hidden');
+      document.getElementById('gatePasswordInput').value = '';
+      document.getElementById('gateErrorMsg').classList.add('hidden');
+      document.getElementById('gateView').classList.remove('hidden');
+      document.getElementById('gatePasswordInput').focus();
+      showToast('🔒 Organizer dashboard locked.');
+    }
 
     // =========================================================
     // TOKEN ENCODING / DECODING (Stateless & Tamper-Resistant)
@@ -1089,6 +1215,7 @@
     // =========================================================
     function openGuestView(token, preview = false) {
       isPreviewMode = preview;
+      document.getElementById('gateView').classList.add('hidden');
       document.getElementById('hostView').classList.add('hidden');
       document.getElementById('guestView').classList.remove('hidden');
 
@@ -1154,7 +1281,32 @@
     // INITIALIZATION & EVENT LISTENERS
     // =========================================================
     function initApp() {
-      buildHostUI();
+      // Wire Organizer Gate Form
+      document.getElementById('gateForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const inputEl = document.getElementById('gatePasswordInput');
+        const errorEl = document.getElementById('gateErrorMsg');
+        const gateCard = document.getElementById('gateCard');
+
+        const ok = await verifyGatePasscode(inputEl.value);
+        if (ok) {
+          errorEl.classList.add('hidden');
+          inputEl.value = '';
+          try {
+            sessionStorage.setItem(GATE_SESSION_KEY, '1');
+          } catch (err) {}
+          openHostDashboard();
+          showToast('🔓 Organizer Dashboard unlocked!');
+        } else {
+          errorEl.classList.remove('hidden');
+          gateCard.classList.remove('animate-error-shake');
+          void gateCard.offsetWidth; // trigger reflow for shake replay
+          gateCard.classList.add('animate-error-shake');
+          inputEl.select();
+        }
+      });
+
+      document.getElementById('lockHostBtn').addEventListener('click', lockHostDashboard);
 
       // Wire Host Controls
       document.getElementById('resetUrlBtn').addEventListener('click', () => {
@@ -1246,10 +1398,20 @@
       }
 
       if (secretToken) {
+        // Guest link: bypass password gate completely
         openGuestView(secretToken, false);
       } else {
-        document.getElementById('hostView').classList.remove('hidden');
-        restoreInitialState();
+        // Main URL: require organizer passcode unless already unlocked in this tab
+        let unlocked = false;
+        try {
+          unlocked = sessionStorage.getItem(GATE_SESSION_KEY) === '1';
+        } catch (err) {}
+
+        if (unlocked) {
+          openHostDashboard();
+        } else {
+          document.getElementById('gateView').classList.remove('hidden');
+        }
       }
     }
 
