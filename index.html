@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tomorrow, After Christmas — 13-Colour Secret Draw</title>
+  <title>Tomorrow, After Christmas — Secret Colour Draw</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -159,6 +159,36 @@
     </div>
   </div>
 
+  <!-- Custom Rename Guest Modal (keeps same colour, updates link immediately) -->
+  <div id="renameModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <form id="renameForm" class="bg-navy-900 border border-champagne-400/40 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div>
+        <h3 class="font-serif text-xl text-champagne-300 font-bold">✏️ Replace / Rename Guest</h3>
+        <p id="renameSubtitle" class="text-slate-300 text-xs mt-1 leading-relaxed">
+          Their exact secret colour will stay locked and untouched. Only the name and personal link will update.
+        </p>
+      </div>
+      <div>
+        <label for="renameInput" class="block text-xs font-bold text-champagne-300 mb-1.5">New Guest Name</label>
+        <input
+          type="text"
+          id="renameInput"
+          autocomplete="off"
+          placeholder="Enter replacement guest name..."
+          class="w-full bg-navy-950/90 border border-slate-700 focus:border-champagne-400 focus:outline-none rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500"
+        />
+      </div>
+      <div class="flex justify-end gap-3 pt-1">
+        <button id="renameCancelBtn" type="button" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 text-sm font-medium transition">
+          Cancel
+        </button>
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-champagne-400 hover:bg-champagne-300 text-navy-950 text-sm font-bold transition">
+          Save &amp; Update Link
+        </button>
+      </div>
+    </form>
+  </div>
+
   <!-- Main Application Layer -->
   <main class="app-layer min-h-screen flex flex-col items-center px-4 py-6 sm:py-10">
 
@@ -237,7 +267,7 @@
         <p class="text-slate-200 text-sm sm:text-base mt-2 font-medium">
           Jay’s Recital &bull; Featuring <span class="text-champagne-200 font-semibold">TUNI ROMBITUON</span> (OV Kids Vocal Ensemble)
         </p>
-        <p class="text-slate-400 text-xs sm:text-sm mt-1">
+        <p id="hostSubtitleCount" class="text-slate-400 text-xs sm:text-sm mt-1">
           Followed by the 13-Colour Dump &amp; Grab Gift Exchange
         </p>
         <div class="mt-4 flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-xs sm:text-sm text-champagne-200">
@@ -285,34 +315,41 @@
         </p>
       </div>
 
-      <!-- Step 2: Enter 13 Guest Names -->
+      <!-- Step 2: Enter Guest Names (13+ Dynamic Slots) -->
       <div class="bg-navy-900/80 backdrop-blur-md border border-slate-700/70 rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 class="text-lg font-bold text-champagne-300 flex items-center gap-2">
-              <span>👥</span> 2. Guest List (Up to 13 Players)
+              <span>👥</span> <span id="guestListHeading">2. Guest List (13 Slots)</span>
             </h2>
             <p class="text-xs text-slate-400 mt-0.5">
-              Saved automatically in this browser. Your official 13 assignments are pre-loaded below.
+              Edit any name below to <strong>replace a guest while keeping their exact same colour</strong> — their link updates automatically! Need more than 13? Add extra boxes below.
             </p>
           </div>
           <button
             id="restoreSavedBtn"
             type="button"
-            class="text-xs font-semibold text-champagne-300 hover:text-champagne-200 underline underline-offset-4 self-start sm:self-auto"
+            class="text-xs font-semibold text-champagne-300 hover:text-champagne-200 underline underline-offset-4 self-start sm:self-auto shrink-0"
           >
             Restore Official 13
           </button>
         </div>
 
-        <!-- 13 Colour Pills Preview -->
+        <!-- Active Colour Pills Preview -->
         <div id="colourPaletteBar" class="flex flex-wrap gap-1.5"></div>
 
         <!-- Guest Inputs Grid -->
         <div id="guestInputsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5"></div>
 
-        <!-- Action Buttons -->
+        <!-- Add Player Slot & Action Buttons -->
         <div class="pt-2 flex flex-wrap items-center gap-3">
+          <button
+            id="addGuestSlotBtn"
+            type="button"
+            class="px-4 py-3.5 rounded-2xl bg-navy-800 hover:bg-navy-700 text-champagne-200 text-sm font-bold border border-champagne-400/40 transition flex items-center gap-1.5"
+          >
+            <span>➕</span> Add Guest Box
+          </button>
           <button
             id="drawBtn"
             type="button"
@@ -338,7 +375,7 @@
               <span>🎁</span> 3. Secret Guest Links Ready!
             </h2>
             <p class="text-xs text-slate-400 mt-1">
-              Send each guest's link separately to your <strong>Manager</strong> (to forward) or directly to each guest!
+              Click <strong>✏️ Rename</strong> on any card (or edit in Step 2) to swap a guest's name while keeping their exact colour. Always send the newly updated link to the replacement guest!
             </p>
           </div>
 
@@ -376,7 +413,7 @@
             />
           </div>
           <p class="text-[11px] text-slate-400 sm:max-w-xs leading-relaxed">
-            Key in your manager's number once so every <strong>"To Manager"</strong> button below opens their WhatsApp chat directly—no need to search their name 13 times!
+            Key in your manager's number once so every <strong>"To Manager"</strong> button below opens their WhatsApp chat directly—no need to search their name every time!
           </p>
         </div>
 
@@ -417,7 +454,7 @@
         <p class="text-slate-300 text-xs mt-2">
           Featuring <strong class="text-white">TUNI ROMBITUON</strong> (OV Kids Vocal Ensemble)
         </p>
-        <p class="text-slate-400 text-[11px] mt-0.5">
+        <p id="guestSubtitleCount" class="text-slate-400 text-[11px] mt-0.5">
           Oongisvoce Academy of Music &bull; 13-Colour Dump &amp; Grab Gift Exchange
         </p>
 
@@ -491,10 +528,10 @@
               <span>🎯</span> Your Secret Mission:
             </p>
             <p>
-              Buy <strong class="text-white">12 similar items</strong> in <strong id="missionColourName" class="text-champagne-300">Red</strong> (with a fun twist: <strong class="text-white">one item can be different &amp; random!</strong>) from <strong>Watsons, Guardian, Kaison, Warehouse, Servay, or MR.DIY</strong>.
+              Buy <strong id="missionItemCount" class="text-white">12 similar items</strong> in <strong id="missionColourName" class="text-champagne-300">Red</strong> (with a fun twist: <strong class="text-white">one item can be different &amp; random!</strong>) from <strong>Watsons, Guardian, Kaison, Warehouse, Servay, or MR.DIY</strong>.
             </p>
             <p class="text-slate-400 text-xs">
-              Pack all 12 items inside <strong>one opaque, non-see-through bag</strong>, bring an extra tote bag for your 12 new gifts, and keep your colour strictly secret! 🤫
+              Pack all <span class="js-item-num">12</span> items inside <strong>one opaque, non-see-through bag</strong>, bring an extra tote bag for your <span class="js-item-num">12</span> new gifts, and keep your colour strictly secret! 🤫
             </p>
           </div>
 
@@ -521,7 +558,7 @@
       <!-- Collapsible Full Event & Game Rules Card -->
       <details class="w-full bg-navy-900/85 backdrop-blur-md border border-slate-700/80 rounded-3xl p-5 shadow-xl group">
         <summary class="cursor-pointer list-none flex items-center justify-between font-bold text-champagne-300 text-sm sm:text-base">
-          <span class="flex items-center gap-2">📜 Event Info &amp; 13-Colour Game Rules</span>
+          <span class="flex items-center gap-2">📜 Event Info &amp; <span class="js-player-num">13</span>-Colour Game Rules</span>
           <span class="text-xs bg-navy-800 px-2.5 py-1 rounded-full text-slate-300 group-open:rotate-180 transition">▼</span>
         </summary>
 
@@ -535,27 +572,27 @@
           </div>
 
           <p class="text-slate-300 text-xs">
-            After the music, stick around for the main chaos: <strong class="text-champagne-300">🎁 THE 13-COLOUR DUMP &amp; GRAB GIFT EXCHANGE!</strong>
+            After the music, stick around for the main chaos: <strong class="text-champagne-300">🎁 THE <span class="js-player-num">13</span>-COLOUR DUMP &amp; GRAB GIFT EXCHANGE!</strong>
           </p>
 
-          <p class="font-bold text-champagne-300">HOW TO PREPARE (13 Players):</p>
+          <p class="font-bold text-champagne-300">HOW TO PREPARE (<span class="js-player-num">13</span> Players):</p>
           <ol class="list-decimal list-inside space-y-1.5 text-slate-300">
             <li><strong>Draw Your Secret Colour:</strong> Each guest gets <strong>1 colour</strong> (no duplicates, keep it strictly secret!).</li>
-            <li><strong>Buy 12 Similar Items:</strong> Get <strong>12 items</strong> in your assigned colour (one for each player). Identical or slight fun variations!</li>
+            <li><strong>Buy <span class="js-item-num">12</span> Similar Items:</strong> Get <strong><span class="js-item-num">12</span> items</strong> in your assigned colour (one for each other player). Identical or slight fun variations!</li>
             <li><strong>No Budget Limit:</strong> Spend whatever fits your own budget (no minimum, no maximum).</li>
             <li><strong>Approved Stores ONLY:</strong> Items are only from <strong>Watsons, Guardian, Kaison, Warehouse, Servay, or MR.DIY</strong>.</li>
             <li><strong>Follow Your Colour (With a Twist!):</strong> Focus on your assigned colour, but to make it fun, one item can be different and random!</li>
-            <li><strong>Keep It in a Secret Bag:</strong> Pack all 12 items inside one opaque, non-see-through bag so nobody can peek before your turn.</li>
+            <li><strong>Keep It in a Secret Bag:</strong> Pack all <span class="js-item-num">12</span> items inside one opaque, non-see-through bag so nobody can peek before your turn.</li>
             <li><strong>All-Ages Friendly:</strong> New, unused, and safe items only (no food, drinks, breakables, sharp items, or expired snacks).</li>
-            <li><strong>Bring Your Extra Tote Bag:</strong> You will go home with <strong>12 new gifts</strong>, unless you plan to wear them all walking out the door!</li>
+            <li><strong>Bring Your Extra Tote Bag:</strong> You will go home with <strong><span class="js-item-num">12</span> new gifts</strong>, unless you plan to wear them all walking out the door!</li>
           </ol>
 
           <p class="font-bold text-champagne-300 pt-1">HOW WE PLAY:</p>
           <ul class="space-y-1 text-slate-300">
             <li>🙌 Everyone gathers around the table, hands ready.</li>
-            <li>📢 Host calls out a colour, that player then dumps all 12 items onto the table at once!</li>
+            <li>📢 Host calls out a colour, that player then dumps all <span class="js-item-num">12</span> items onto the table at once!</li>
             <li>⚡ On <strong>"GO!"</strong>, scramble and grab <strong>ONE item</strong> as fast as you can! (No early grabbing, no swapping mid-round.)</li>
-            <li>🌈 Repeat for all 13 colours so everyone walks away with a full rainbow haul!</li>
+            <li>🌈 Repeat for all <span class="js-player-num">13</span> colours so everyone walks away with a full rainbow haul!</li>
           </ul>
           <p class="text-center font-semibold text-champagne-200 pt-2">Come for the music, stay for the chaos! 🎅🎶🔥</p>
         </div>
@@ -569,24 +606,40 @@
   <!-- ========================================================= -->
   <script>
     /**
-     * 13 Official Colours for "Tomorrow, After Christmas"
-     * Carefully calibrated with accessible background gradients & contrasting text colours.
+     * 13 Official Colours + 11 Extra Colours (up to 24 players)
+     * First 13 IDs are kept identical for full backward compatibility with existing links.
      */
     const COLOURS = [
-      { id: 'red',      name: 'Red',      emoji: '❤️', bg: 'linear-gradient(135deg, #EF4444, #991B1B)', border: '#FCA5A5', text: '#FFFFFF', particle: '#EF4444' },
-      { id: 'green',    name: 'Green',    emoji: '💚', bg: 'linear-gradient(135deg, #22C55E, #166534)', border: '#86EFAC', text: '#FFFFFF', particle: '#22C55E' },
-      { id: 'white',    name: 'White',    emoji: '🤍', bg: 'linear-gradient(135deg, #FFFFFF, #E2E8F0)', border: '#CBD5E1', text: '#0F172A', particle: '#FFFFFF' },
-      { id: 'yellow',   name: 'Yellow',   emoji: '💛', bg: 'linear-gradient(135deg, #FACC15, #CA8A04)', border: '#FEF08A', text: '#0F172A', particle: '#FACC15' },
-      { id: 'orange',   name: 'Orange',   emoji: '🧡', bg: 'linear-gradient(135deg, #FB923C, #C2410C)', border: '#FED7AA', text: '#FFFFFF', particle: '#F97316' },
-      { id: 'blue',     name: 'Blue',     emoji: '💙', bg: 'linear-gradient(135deg, #3B82F6, #1E3A8A)', border: '#93C5FD', text: '#FFFFFF', particle: '#3B82F6' },
-      { id: 'skyblue',  name: 'Sky Blue', emoji: '🩵', bg: 'linear-gradient(135deg, #7DD3FC, #0284C7)', border: '#BAE6FD', text: '#082F49', particle: '#38BDF8' },
-      { id: 'purple',   name: 'Purple',   emoji: '💜', bg: 'linear-gradient(135deg, #A855F7, #581C87)', border: '#D8B4FE', text: '#FFFFFF', particle: '#A855F7' },
-      { id: 'pink',     name: 'Pink',     emoji: '🩷', bg: 'linear-gradient(135deg, #F472B6, #BE185D)', border: '#FBCFE8', text: '#FFFFFF', particle: '#EC4899' },
-      { id: 'brown',    name: 'Brown',    emoji: '🤎', bg: 'linear-gradient(135deg, #A16207, #451A03)', border: '#FDE68A', text: '#FFFFFF', particle: '#92400E' },
-      { id: 'black',    name: 'Black',    emoji: '🖤', bg: 'linear-gradient(135deg, #334155, #020617)', border: '#94A3B8', text: '#FFFFFF', particle: '#64748B' },
-      { id: 'silver',   name: 'Silver',   emoji: '🩶', bg: 'linear-gradient(135deg, #E2E8F0, #64748B)', border: '#F1F5F9', text: '#0F172A', particle: '#CBD5E1' },
-      { id: 'gold',     name: 'Gold',     emoji: '⭐', bg: 'linear-gradient(135deg, #FDE047, #B45309)', border: '#FEF08A', text: '#1E1B4B', particle: '#F59E0B' }
+      // Official 13
+      { id: 'red',       name: 'Red',       emoji: '❤️', bg: 'linear-gradient(135deg, #EF4444, #991B1B)', border: '#FCA5A5', text: '#FFFFFF', particle: '#EF4444' },
+      { id: 'green',     name: 'Green',     emoji: '💚', bg: 'linear-gradient(135deg, #22C55E, #166534)', border: '#86EFAC', text: '#FFFFFF', particle: '#22C55E' },
+      { id: 'white',     name: 'White',     emoji: '🤍', bg: 'linear-gradient(135deg, #FFFFFF, #E2E8F0)', border: '#CBD5E1', text: '#0F172A', particle: '#FFFFFF' },
+      { id: 'yellow',    name: 'Yellow',    emoji: '💛', bg: 'linear-gradient(135deg, #FACC15, #CA8A04)', border: '#FEF08A', text: '#0F172A', particle: '#FACC15' },
+      { id: 'orange',    name: 'Orange',    emoji: '🧡', bg: 'linear-gradient(135deg, #FB923C, #C2410C)', border: '#FED7AA', text: '#FFFFFF', particle: '#F97316' },
+      { id: 'blue',      name: 'Blue',      emoji: '💙', bg: 'linear-gradient(135deg, #3B82F6, #1E3A8A)', border: '#93C5FD', text: '#FFFFFF', particle: '#3B82F6' },
+      { id: 'skyblue',   name: 'Sky Blue',  emoji: '🩵', bg: 'linear-gradient(135deg, #7DD3FC, #0284C7)', border: '#BAE6FD', text: '#082F49', particle: '#38BDF8' },
+      { id: 'purple',    name: 'Purple',    emoji: '💜', bg: 'linear-gradient(135deg, #A855F7, #581C87)', border: '#D8B4FE', text: '#FFFFFF', particle: '#A855F7' },
+      { id: 'pink',      name: 'Pink',      emoji: '🩷', bg: 'linear-gradient(135deg, #F472B6, #BE185D)', border: '#FBCFE8', text: '#FFFFFF', particle: '#EC4899' },
+      { id: 'brown',     name: 'Brown',     emoji: '🤎', bg: 'linear-gradient(135deg, #A16207, #451A03)', border: '#FDE68A', text: '#FFFFFF', particle: '#92400E' },
+      { id: 'black',     name: 'Black',     emoji: '🖤', bg: 'linear-gradient(135deg, #334155, #020617)', border: '#94A3B8', text: '#FFFFFF', particle: '#64748B' },
+      { id: 'silver',    name: 'Silver',    emoji: '🩶', bg: 'linear-gradient(135deg, #E2E8F0, #64748B)', border: '#F1F5F9', text: '#0F172A', particle: '#CBD5E1' },
+      { id: 'gold',      name: 'Gold',      emoji: '⭐', bg: 'linear-gradient(135deg, #FDE047, #B45309)', border: '#FEF08A', text: '#1E1B4B', particle: '#F59E0B' },
+      // Extra Colours for 14+ Players
+      { id: 'teal',      name: 'Teal',      emoji: '🦚', bg: 'linear-gradient(135deg, #14B8A6, #115E59)', border: '#99F6E4', text: '#FFFFFF', particle: '#14B8A6' },
+      { id: 'maroon',    name: 'Maroon',    emoji: '🍷', bg: 'linear-gradient(135deg, #9F1239, #4C0519)', border: '#FDA4AF', text: '#FFFFFF', particle: '#9F1239' },
+      { id: 'navy',      name: 'Navy',      emoji: '🌌', bg: 'linear-gradient(135deg, #1E40AF, #0F172A)', border: '#93C5FD', text: '#FFFFFF', particle: '#1D4ED8' },
+      { id: 'mint',      name: 'Mint',      emoji: '🌿', bg: 'linear-gradient(135deg, #6EE7B7, #059669)', border: '#A7F3D0', text: '#064E3B', particle: '#34D399' },
+      { id: 'coral',     name: 'Coral',     emoji: '🪸', bg: 'linear-gradient(135deg, #FB7185, #E11D48)', border: '#FECDD3', text: '#FFFFFF', particle: '#FB7185' },
+      { id: 'lavender',  name: 'Lavender',  emoji: '🪻', bg: 'linear-gradient(135deg, #C4B5FD, #7C3AED)', border: '#DDD6FE', text: '#1E1B4B', particle: '#A78BFA' },
+      { id: 'peach',     name: 'Peach',     emoji: '🍑', bg: 'linear-gradient(135deg, #FDBA74, #EA580C)', border: '#FFEDD5', text: '#431407', particle: '#FB923C' },
+      { id: 'beige',     name: 'Beige',     emoji: '🧸', bg: 'linear-gradient(135deg, #E7D5B8, #A88B63)', border: '#F5EBD8', text: '#292524', particle: '#D6BC97' },
+      { id: 'magenta',   name: 'Magenta',   emoji: '🌺', bg: 'linear-gradient(135deg, #E879F9, #A21CAF)', border: '#F5D0FE', text: '#FFFFFF', particle: '#D946EF' },
+      { id: 'olive',     name: 'Olive',     emoji: '🫒', bg: 'linear-gradient(135deg, #84CC16, #3F6212)', border: '#D9F99D', text: '#FFFFFF', particle: '#65A30D' },
+      { id: 'turquoise', name: 'Turquoise', emoji: '💎', bg: 'linear-gradient(135deg, #22D3EE, #0E7490)', border: '#A5F3FC', text: '#083344', particle: '#06B6D4' }
     ];
+
+    const BASE_SLOT_COUNT = 13;
+    const MAX_SLOT_COUNT = COLOURS.length; // 24
 
     // Secret key used to obfuscate guest name & colour in the URL token
     const OBFUSCATION_KEY = 'OV_XMAS_2026_JAY';
@@ -617,11 +670,15 @@
     ];
 
     // App State
-    let assignments = []; // [{ name, colour, token, sent }]
+    // slotAssignments is aligned 1-to-1 with the input boxes (index 0..guestSlotCount-1).
+    // Each entry is either null (unassigned) or { name, colour, token, sent }.
+    let guestSlotCount = BASE_SLOT_COUNT;
+    let slotAssignments = Array(BASE_SLOT_COUNT).fill(null);
     let soundEnabled = true;
     let isPreviewMode = false;
     let currentGuestReveal = null;
     let hostInitialized = false;
+    let activeRenameSlotIndex = null;
 
     // =========================================================
     // ORGANIZER GATE VERIFICATION
@@ -675,9 +732,14 @@
     // =========================================================
     // TOKEN ENCODING / DECODING (Stateless & Tamper-Resistant)
     // =========================================================
-    function encodeSecretToken(name, colourId) {
+    function encodeSecretToken(name, colourId, totalPlayers = BASE_SLOT_COUNT) {
       try {
-        const payload = JSON.stringify({ n: name, c: colourId });
+        const data = { n: name, c: colourId };
+        // Only include total players if different from 13 (keeps 13-player tokens compact & identical)
+        if (totalPlayers && totalPlayers !== BASE_SLOT_COUNT) {
+          data.t = totalPlayers;
+        }
+        const payload = JSON.stringify(data);
         const bytes = new TextEncoder().encode(payload);
         const keyBytes = new TextEncoder().encode(OBFUSCATION_KEY);
         const xored = new Uint8Array(bytes.length);
@@ -716,11 +778,37 @@
         if (!data || !data.n || !data.c) return null;
         const colourObj = COLOURS.find(col => col.id === data.c);
         if (!colourObj) return null;
-        return { name: data.n, colour: colourObj };
+        const totalPlayers = Number.isInteger(data.t) && data.t >= 2 ? data.t : BASE_SLOT_COUNT;
+        return { name: data.n, colour: colourObj, totalPlayers };
       } catch (err) {
         console.error('Decoding failed:', err);
         return null;
       }
+    }
+
+    // =========================================================
+    // HELPERS FOR ACTIVE ASSIGNMENTS & UNUSED COLOURS
+    // =========================================================
+    function getActiveAssignments() {
+      return slotAssignments
+        .map((item, slotIndex) => (item ? { ...item, slotIndex } : null))
+        .filter(Boolean);
+    }
+
+    function hasAnyAssignments() {
+      return slotAssignments.some(Boolean);
+    }
+
+    function getNextUnusedColour() {
+      const usedIds = new Set(
+        slotAssignments.filter(Boolean).map(a => a.colour.id)
+      );
+      return COLOURS.find(c => !usedIds.has(c.id)) || null;
+    }
+
+    function getCurrentPlayerCount() {
+      const assignedCount = slotAssignments.filter(Boolean).length;
+      return Math.max(BASE_SLOT_COUNT, assignedCount, guestSlotCount);
     }
 
     // =========================================================
@@ -731,11 +819,25 @@
         const inputs = Array.from(document.querySelectorAll('.guest-name-input'));
         const names = inputs.map(el => el.value.trim());
         const managerPhone = document.getElementById('managerPhoneInput')?.value || '60135523869';
+        const items = slotAssignments
+          .map((a, slot) => {
+            if (!a) return null;
+            return {
+              slot,
+              token: a.token,
+              colourId: a.colour.id,
+              name: a.name,
+              sent: !!a.sent
+            };
+          })
+          .filter(Boolean);
+
         const payload = {
           cleared,
+          slotCount: guestSlotCount,
           names,
           managerPhone,
-          items: assignments.map(a => ({ token: a.token, sent: !!a.sent }))
+          items
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch (err) {
@@ -743,21 +845,57 @@
       }
     }
 
-    function loadAssignmentsFromTokens(tokenItems) {
-      assignments = [];
+    function loadAssignmentsFromTokens(tokenItems, targetSlotCount = null) {
+      const neededSlots = Math.max(
+        BASE_SLOT_COUNT,
+        targetSlotCount || 0,
+        tokenItems.reduce((max, entry, idx) => {
+          const slot = (typeof entry === 'object' && Number.isInteger(entry.slot)) ? entry.slot : idx;
+          return Math.max(max, slot + 1);
+        }, 0)
+      );
+
+      guestSlotCount = Math.min(MAX_SLOT_COUNT, neededSlots);
+      slotAssignments = Array(guestSlotCount).fill(null);
+
+      renderGuestInputs();
+      renderColourPalette();
+
       const inputs = document.querySelectorAll('.guest-name-input');
       inputs.forEach(el => (el.value = ''));
 
       tokenItems.forEach((entry, idx) => {
+        const slot = (typeof entry === 'object' && Number.isInteger(entry.slot)) ? entry.slot : idx;
+        if (slot >= guestSlotCount) return;
+
         const token = typeof entry === 'string' ? entry : entry.token;
         const sent = typeof entry === 'object' ? !!entry.sent : false;
-        const decoded = decodeSecretToken(token);
+        const decoded = token ? decodeSecretToken(token) : null;
+
         if (decoded) {
-          assignments.push({ name: decoded.name, colour: decoded.colour, token, sent });
-          if (inputs[idx]) inputs[idx].value = decoded.name;
+          slotAssignments[slot] = {
+            name: decoded.name,
+            colour: decoded.colour,
+            token,
+            sent
+          };
+          if (inputs[slot]) inputs[slot].value = decoded.name;
+        } else if (typeof entry === 'object' && entry.colourId) {
+          // Preserve colour even if name was temporarily left blank before refresh
+          const colourObj = COLOURS.find(c => c.id === entry.colourId);
+          if (colourObj) {
+            slotAssignments[slot] = {
+              name: entry.name || '',
+              colour: colourObj,
+              token: '',
+              sent: false
+            };
+            if (inputs[slot]) inputs[slot].value = entry.name || '';
+          }
         }
       });
 
+      updateSlotCountersUI();
       renderResults();
     }
 
@@ -770,19 +908,36 @@
             document.getElementById('managerPhoneInput').value = saved.managerPhone;
           }
           if (saved.cleared) {
-            assignments = [];
+            guestSlotCount = Math.max(BASE_SLOT_COUNT, Math.min(MAX_SLOT_COUNT, saved.slotCount || BASE_SLOT_COUNT));
+            slotAssignments = Array(guestSlotCount).fill(null);
+            renderGuestInputs();
+            renderColourPalette();
+            updateSlotCountersUI();
             renderResults();
             return;
           }
           if (Array.isArray(saved.items) && saved.items.length > 0) {
-            loadAssignmentsFromTokens(saved.items);
+            const count = Math.max(BASE_SLOT_COUNT, saved.slotCount || 0, (saved.names || []).length);
+            loadAssignmentsFromTokens(saved.items, count);
+            // Restore any typed names in unassigned extra boxes too
+            if (Array.isArray(saved.names)) {
+              const inputs = document.querySelectorAll('.guest-name-input');
+              saved.names.forEach((n, i) => {
+                if (inputs[i] && !inputs[i].value && n) inputs[i].value = n;
+              });
+            }
             return;
           }
           if (Array.isArray(saved.names)) {
+            guestSlotCount = Math.max(BASE_SLOT_COUNT, Math.min(MAX_SLOT_COUNT, saved.slotCount || saved.names.length));
+            slotAssignments = Array(guestSlotCount).fill(null);
+            renderGuestInputs();
+            renderColourPalette();
             const inputs = document.querySelectorAll('.guest-name-input');
             saved.names.forEach((n, i) => {
               if (inputs[i]) inputs[i].value = n || '';
             });
+            updateSlotCountersUI();
             return;
           }
         }
@@ -791,12 +946,12 @@
       }
 
       // First visit or after clearing site data: auto-load the official 13 saved tokens
-      loadAssignmentsFromTokens(DEFAULT_SAVED_TOKENS);
+      loadAssignmentsFromTokens(DEFAULT_SAVED_TOKENS, BASE_SLOT_COUNT);
       saveStateToStorage(false);
     }
 
     // =========================================================
-    // UI HELPERS (Toast, Confirm Modal, Clipboard Copy)
+    // UI HELPERS (Toast, Confirm Modal, Rename Modal, Copy)
     // =========================================================
     let toastTimeout = null;
     function showToast(message) {
@@ -809,7 +964,7 @@
       toastTimeout = setTimeout(() => {
         container.classList.add('opacity-0', 'translate-y-4');
         container.classList.remove('opacity-100', 'translate-y-0');
-      }, 2600);
+      }, 2800);
     }
 
     function showConfirm(title, body, onConfirm) {
@@ -832,6 +987,38 @@
         close();
         onConfirm();
       };
+    }
+
+    function openRenameModal(slotIndex) {
+      const item = slotAssignments[slotIndex];
+      if (!item) return;
+
+      activeRenameSlotIndex = slotIndex;
+      const modal = document.getElementById('renameModal');
+      const input = document.getElementById('renameInput');
+      const subtitle = document.getElementById('renameSubtitle');
+      const isBlind = document.getElementById('blindModeToggle').checked;
+
+      const colourText = isBlind
+        ? 'their hidden secret colour'
+        : `${item.colour.emoji} ${item.colour.name}`;
+
+      subtitle.innerHTML = `Replacing <strong>${escapeHtml(item.name || `Guest #${slotIndex + 1}`)}</strong>. Their exact colour (<strong>${colourText}</strong>) stays locked — only the name and link will update.`;
+      input.value = item.name || '';
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => {
+        input.focus();
+        input.select();
+      }, 30);
+    }
+
+    function closeRenameModal() {
+      const modal = document.getElementById('renameModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeRenameSlotIndex = null;
     }
 
     // Reliable iframe-safe clipboard copy using document.execCommand('copy')
@@ -989,41 +1176,221 @@
     // HOST DASHBOARD LOGIC
     // =========================================================
     function buildHostUI() {
-      // Populate 13 colour pills
-      const paletteBar = document.getElementById('colourPaletteBar');
-      paletteBar.innerHTML = '';
-      COLOURS.forEach(c => {
-        const pill = document.createElement('span');
-        pill.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-navy-950/80 border border-slate-700 text-slate-200';
-        pill.innerHTML = `<span>${c.emoji}</span><span>${c.name}</span>`;
-        paletteBar.appendChild(pill);
+      renderColourPalette();
+      renderGuestInputs();
+      updateSlotCountersUI();
+
+      // Live-sync edits in Step 2 directly to assignments & secret links!
+      const grid = document.getElementById('guestInputsGrid');
+      grid.addEventListener('input', (e) => {
+        const input = e.target.closest('.guest-name-input');
+        if (!input) return;
+        const slotIndex = parseInt(input.dataset.slotIndex, 10);
+        handleGuestNameChange(slotIndex, input.value);
       });
 
-      // Populate 13 guest input slots
-      const grid = document.getElementById('guestInputsGrid');
-      grid.innerHTML = '';
-      for (let i = 1; i <= 13; i++) {
-        const wrapper = document.createElement('div');
-        wrapper.className = 'relative flex items-center';
-        wrapper.innerHTML = `
-          <span class="absolute left-3 text-xs font-bold text-champagne-400/80 select-none">${i}.</span>
-          <input
-            type="text"
-            data-guest-slot="${i}"
-            placeholder="Guest ${i} name..."
-            class="guest-name-input w-full bg-navy-950/90 border border-slate-700 focus:border-champagne-400 focus:outline-none rounded-xl pl-9 pr-3 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition"
-          />
-        `;
-        grid.appendChild(wrapper);
-      }
-
-      // Auto-save whenever guest names are typed
-      grid.addEventListener('input', () => {
-        saveStateToStorage(false);
+      // Handle removing extra guest boxes (>13)
+      grid.addEventListener('click', (e) => {
+        const removeBtn = e.target.closest('button[data-remove-slot]');
+        if (!removeBtn) return;
+        const slotIndex = parseInt(removeBtn.dataset.removeSlot, 10);
+        removeGuestSlot(slotIndex);
       });
 
       // Detect current URL
       setDefaultBaseUrl();
+    }
+
+    function renderColourPalette() {
+      const paletteBar = document.getElementById('colourPaletteBar');
+      paletteBar.innerHTML = '';
+      const activeCount = Math.min(MAX_SLOT_COUNT, Math.max(BASE_SLOT_COUNT, guestSlotCount));
+
+      COLOURS.slice(0, activeCount).forEach((c, idx) => {
+        const pill = document.createElement('span');
+        const isExtra = idx >= BASE_SLOT_COUNT;
+        pill.className = isExtra
+          ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-champagne-400/15 border border-champagne-400/40 text-champagne-200'
+          : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-navy-950/80 border border-slate-700 text-slate-200';
+        pill.innerHTML = `<span>${c.emoji}</span><span>${c.name}</span>${isExtra ? '<span class="text-[9px] opacity-80">+</span>' : ''}`;
+        paletteBar.appendChild(pill);
+      });
+    }
+
+    function renderGuestInputs(preserveValues = false) {
+      const grid = document.getElementById('guestInputsGrid');
+      const existingValues = preserveValues
+        ? Array.from(grid.querySelectorAll('.guest-name-input')).map(el => el.value)
+        : [];
+
+      grid.innerHTML = '';
+      for (let i = 0; i < guestSlotCount; i++) {
+        const val = preserveValues
+          ? (existingValues[i] !== undefined ? existingValues[i] : (slotAssignments[i]?.name || ''))
+          : (slotAssignments[i]?.name || '');
+
+        const isExtra = i >= BASE_SLOT_COUNT;
+        const wrapper = document.createElement('div');
+        wrapper.className = 'relative flex items-center';
+        wrapper.innerHTML = `
+          <span class="absolute left-3 text-xs font-bold ${isExtra ? 'text-emerald-400' : 'text-champagne-400/80'} select-none">${i + 1}.</span>
+          <input
+            type="text"
+            data-slot-index="${i}"
+            value="${escapeHtml(val)}"
+            placeholder="${isExtra ? `Extra Guest ${i + 1} name...` : `Guest ${i + 1} name...`}"
+            class="guest-name-input w-full bg-navy-950/90 border ${isExtra ? 'border-emerald-500/40 pr-9' : 'border-slate-700 pr-3'} focus:border-champagne-400 focus:outline-none rounded-xl pl-9 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition"
+          />
+          ${isExtra ? `
+            <button
+              type="button"
+              data-remove-slot="${i}"
+              title="Remove slot ${i + 1}"
+              aria-label="Remove guest slot ${i + 1}"
+              class="absolute right-2 w-6 h-6 rounded-lg bg-navy-800 hover:bg-rose-600/80 text-slate-400 hover:text-white text-xs font-bold flex items-center justify-center transition"
+            >×</button>
+          ` : ''}
+        `;
+        grid.appendChild(wrapper);
+      }
+
+      const addBtn = document.getElementById('addGuestSlotBtn');
+      if (addBtn) {
+        if (guestSlotCount >= MAX_SLOT_COUNT) {
+          addBtn.disabled = true;
+          addBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        } else {
+          addBtn.disabled = false;
+          addBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+      }
+    }
+
+    function updateSlotCountersUI() {
+      const heading = document.getElementById('guestListHeading');
+      if (heading) {
+        heading.textContent = `2. Guest List (${guestSlotCount} Slots • Max ${MAX_SLOT_COUNT})`;
+      }
+      const subtitle = document.getElementById('hostSubtitleCount');
+      if (subtitle) {
+        const count = Math.max(BASE_SLOT_COUNT, slotAssignments.filter(Boolean).length, guestSlotCount);
+        subtitle.textContent = `Followed by the ${count}-Colour Dump & Grab Gift Exchange`;
+      }
+    }
+
+    /**
+     * Core logic: when a guest name is edited in Step 2 (or via Rename Modal),
+     * keep their EXACT same colour and auto-update their secret link!
+     * If a draw is already active and a brand new name is typed into an extra slot (14+),
+     * automatically assign the next unused colour without disturbing anyone else.
+     */
+    function handleGuestNameChange(slotIndex, rawValue, fromModal = false) {
+      const trimmed = String(rawValue || '').trim();
+      const existing = slotAssignments[slotIndex];
+
+      if (existing) {
+        const nameChanged = existing.name !== trimmed;
+        existing.name = trimmed;
+        if (trimmed) {
+          const totalPlayers = getCurrentPlayerCount();
+          existing.token = encodeSecretToken(trimmed, existing.colour.id, totalPlayers);
+          if (nameChanged) {
+            // Mark as unsent so organizer remembers to send the updated link
+            existing.sent = false;
+          }
+        } else {
+          // Temporarily cleared while replacing name — keep existing.colour locked!
+          existing.token = '';
+          existing.sent = false;
+        }
+        saveStateToStorage(false);
+        renderResults();
+        if (fromModal && trimmed) {
+          showToast(`✅ Updated to "${trimmed}" — same colour kept & link refreshed!`);
+        }
+        return;
+      }
+
+      // No assignment in this slot yet. If a draw is ALREADY active and user typed a new guest name:
+      if (trimmed && hasAnyAssignments()) {
+        const unusedColour = getNextUnusedColour();
+        if (!unusedColour) {
+          showToast(`Maximum ${MAX_SLOT_COUNT} unique colours reached!`);
+          return;
+        }
+        const totalPlayers = Math.max(BASE_SLOT_COUNT, slotAssignments.filter(Boolean).length + 1);
+        const token = encodeSecretToken(trimmed, unusedColour.id, totalPlayers);
+        slotAssignments[slotIndex] = {
+          name: trimmed,
+          colour: unusedColour,
+          token,
+          sent: false
+        };
+        updateSlotCountersUI();
+        saveStateToStorage(false);
+        renderResults();
+        showToast(`✨ Added "${trimmed}" with a new unique colour (existing links untouched)!`);
+        return;
+      }
+
+      // No active draw yet — just persist typed names
+      saveStateToStorage(false);
+    }
+
+    function addGuestSlot() {
+      if (guestSlotCount >= MAX_SLOT_COUNT) {
+        showToast(`Maximum ${MAX_SLOT_COUNT} guest boxes reached!`);
+        return;
+      }
+      guestSlotCount += 1;
+      slotAssignments.push(null);
+      renderColourPalette();
+      renderGuestInputs(true);
+      updateSlotCountersUI();
+      saveStateToStorage(!hasAnyAssignments());
+
+      // Focus the newly created input box
+      const newInput = document.querySelector(`.guest-name-input[data-slot-index="${guestSlotCount - 1}"]`);
+      if (newInput) {
+        newInput.focus();
+        newInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      showToast(`➕ Added Guest Box #${guestSlotCount}! Type a name to assign a new colour.`);
+    }
+
+    function removeGuestSlot(slotIndex) {
+      if (slotIndex < BASE_SLOT_COUNT || slotIndex >= guestSlotCount) return;
+
+      const existing = slotAssignments[slotIndex];
+      const doRemove = () => {
+        const inputs = Array.from(document.querySelectorAll('.guest-name-input')).map(el => el.value);
+        inputs.splice(slotIndex, 1);
+        slotAssignments.splice(slotIndex, 1);
+        guestSlotCount -= 1;
+
+        renderColourPalette();
+        renderGuestInputs(false);
+        // Restore any unsaved typed text in remaining boxes
+        const updatedInputs = document.querySelectorAll('.guest-name-input');
+        inputs.forEach((val, idx) => {
+          if (updatedInputs[idx]) updatedInputs[idx].value = val;
+        });
+
+        updateSlotCountersUI();
+        saveStateToStorage(!hasAnyAssignments());
+        renderResults();
+        showToast(`Removed guest box #${slotIndex + 1}.`);
+      };
+
+      if (existing && existing.name) {
+        showConfirm(
+          `Remove "${existing.name}"?`,
+          'This will remove this extra guest box and its secret link. All other guests keep their colours.',
+          doRemove
+        );
+      } else {
+        doRemove();
+      }
     }
 
     function setDefaultBaseUrl() {
@@ -1056,31 +1423,44 @@
 
     function generateAssignments() {
       const inputs = Array.from(document.querySelectorAll('.guest-name-input'));
-      const names = inputs.map(el => el.value.trim()).filter(Boolean);
+      const filledEntries = inputs
+        .map((el, slotIndex) => ({ slotIndex, name: el.value.trim() }))
+        .filter(entry => entry.name.length > 0);
 
-      if (names.length < 2) {
+      if (filledEntries.length < 2) {
         showToast('Please enter at least 2 guest names first!');
         return;
       }
 
       const runDraw = () => {
-        const shuffledColours = fisherYatesShuffle(COLOURS);
-        assignments = names.map((name, idx) => {
+        // Use the first N colours (so 13 players always use the original 13 colours)
+        const colourPool = COLOURS.slice(0, filledEntries.length);
+        const shuffledColours = fisherYatesShuffle(colourPool);
+        const totalPlayers = filledEntries.length;
+
+        slotAssignments = Array(guestSlotCount).fill(null);
+        filledEntries.forEach((entry, idx) => {
           const colour = shuffledColours[idx];
-          const token = encodeSecretToken(name, colour.id);
-          return { name, colour, token, sent: false };
+          const token = encodeSecretToken(entry.name, colour.id, totalPlayers);
+          slotAssignments[entry.slotIndex] = {
+            name: entry.name,
+            colour,
+            token,
+            sent: false
+          };
         });
 
+        updateSlotCountersUI();
         saveStateToStorage(false);
         renderResults();
-        showToast(`🎉 Generated ${assignments.length} secret colour links!`);
+        showToast(`🎉 Generated ${filledEntries.length} secret colour links!`);
         document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
       };
 
-      if (assignments.length > 0) {
+      if (hasAnyAssignments()) {
         showConfirm(
           'Re-Shuffle Secret Colours?',
-          'This will generate brand new secret colours and links for everyone. Previously sent links will no longer match the new draw.',
+          'This will generate brand new secret colours and links for EVERYONE. If you only want to replace one name or add a 14th player without disturbing others, cancel and edit/add in Step 2 instead!',
           runDraw
         );
       } else {
@@ -1103,8 +1483,9 @@
       const section = document.getElementById('resultsSection');
       const list = document.getElementById('resultsList');
       const isBlind = document.getElementById('blindModeToggle').checked;
+      const activeList = getActiveAssignments();
 
-      if (assignments.length === 0) {
+      if (activeList.length === 0) {
         section.classList.add('hidden');
         return;
       }
@@ -1112,8 +1493,11 @@
       section.classList.remove('hidden');
       list.innerHTML = '';
 
-      assignments.forEach((item, index) => {
-        const link = getGuestLink(item.token);
+      activeList.forEach((item) => {
+        const slotIndex = item.slotIndex;
+        const hasValidName = Boolean(item.name && item.token);
+        const link = hasValidName ? getGuestLink(item.token) : '';
+
         const card = document.createElement('div');
         card.className = 'bg-navy-950/80 border border-slate-700/80 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:border-champagne-400/40 transition';
 
@@ -1121,31 +1505,37 @@
           ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">🙈 Hidden</span>`
           : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border" style="background:${item.colour.bg}; color:${item.colour.text}; border-color:${item.colour.border};">${item.colour.emoji} ${item.colour.name}</span>`;
 
-        const sentBadge = item.sent
+        const sentBadge = item.sent && hasValidName
           ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">✅ Sent</span>`
           : '';
+
+        const disabledAttr = hasValidName ? '' : 'disabled';
+        const disabledCls = hasValidName ? '' : 'opacity-40 cursor-not-allowed';
 
         card.innerHTML = `
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-xs font-bold text-champagne-400/80">#${index + 1}</span>
-              <span class="font-bold text-white text-sm sm:text-base truncate">${escapeHtml(item.name)}</span>
+              <span class="text-xs font-bold text-champagne-400/80">#${slotIndex + 1}</span>
+              <span class="font-bold ${hasValidName ? 'text-white' : 'text-amber-300 italic'} text-sm sm:text-base truncate">${hasValidName ? escapeHtml(item.name) : '(Empty — enter replacement name)'}</span>
               ${colourBadge}
               ${sentBadge}
             </div>
-            <p class="text-[11px] text-slate-400 truncate mt-1 font-mono max-w-md">${escapeHtml(link)}</p>
+            <p class="text-[11px] ${hasValidName ? 'text-slate-400 font-mono' : 'text-amber-300/90'} truncate mt-1 max-w-md">${hasValidName ? escapeHtml(link) : 'Colour is safely locked! Type a name in Step 2 or click Rename to generate the new link.'}</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <button type="button" data-action="wa-manager" data-idx="${index}" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow-sm">
+            <button type="button" data-action="rename" data-slot="${slotIndex}" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-xs font-semibold border border-amber-400/35 transition">
+              ✏️ Rename
+            </button>
+            <button type="button" data-action="wa-manager" data-slot="${slotIndex}" ${disabledAttr} class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow-sm ${disabledCls}">
               📲 To Manager
             </button>
-            <button type="button" data-action="wa-guest" data-idx="${index}" class="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-semibold transition">
+            <button type="button" data-action="wa-guest" data-slot="${slotIndex}" ${disabledAttr} class="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-semibold transition ${disabledCls}">
               💬 To Guest
             </button>
-            <button type="button" data-action="copy-msg" data-idx="${index}" class="px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-100 text-xs font-semibold border border-slate-700 transition">
+            <button type="button" data-action="copy-msg" data-slot="${slotIndex}" ${disabledAttr} class="px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-100 text-xs font-semibold border border-slate-700 transition ${disabledCls}">
               📋 Copy Msg
             </button>
-            <button type="button" data-action="preview" data-idx="${index}" class="px-3 py-2 rounded-xl bg-champagne-400/20 hover:bg-champagne-400/30 text-champagne-200 text-xs font-semibold border border-champagne-400/30 transition">
+            <button type="button" data-action="preview" data-slot="${slotIndex}" ${disabledAttr} class="px-3 py-2 rounded-xl bg-champagne-400/20 hover:bg-champagne-400/30 text-champagne-200 text-xs font-semibold border border-champagne-400/30 transition ${disabledCls}">
               👀 Preview
             </button>
           </div>
@@ -1156,12 +1546,18 @@
       // Delegate button clicks inside resultsList
       list.onclick = (e) => {
         const btn = e.target.closest('button[data-action]');
-        if (!btn) return;
-        const idx = parseInt(btn.dataset.idx, 10);
-        const item = assignments[idx];
+        if (!btn || btn.disabled) return;
+        const slotIndex = parseInt(btn.dataset.slot, 10);
+        const item = slotAssignments[slotIndex];
         if (!item) return;
 
         const action = btn.dataset.action;
+        if (action === 'rename') {
+          openRenameModal(slotIndex);
+          return;
+        }
+
+        if (!item.name || !item.token) return;
         const link = getGuestLink(item.token);
         const waMsg = buildGuestWhatsAppMessage(item.name, link);
 
@@ -1189,11 +1585,13 @@
     }
 
     function buildManagerMasterListText() {
+      const activeList = getActiveAssignments().filter(a => a.name);
+      const count = activeList.length;
       let text = `🎄 *MASTER LIST — TOMORROW, AFTER CHRISTMAS* 🎄\n`;
       text += `📅 Sun, 27 Dec 2026 | 3:00 PM | Oongisvoce Academy of Music\n`;
-      text += `🎁 *13-Colour Dump & Grab Assignments (${assignments.length} Players):*\n\n`;
+      text += `🎁 *${count}-Colour Dump & Grab Assignments (${count} Players):*\n\n`;
 
-      assignments.forEach((item, idx) => {
+      activeList.forEach((item, idx) => {
         text += `${idx + 1}. *${item.name}* — ${item.colour.emoji} ${item.colour.name}\n`;
       });
 
@@ -1246,11 +1644,23 @@
       }
 
       currentGuestReveal = decoded;
+      const totalPlayers = decoded.totalPlayers || BASE_SLOT_COUNT;
+      const itemsToBuy = Math.max(1, totalPlayers - 1);
+
       document.getElementById('guestNamePre').textContent = decoded.name;
       document.getElementById('guestNamePost').textContent = decoded.name;
       document.getElementById('colourEmoji').textContent = decoded.colour.emoji;
       document.getElementById('colourNameDisplay').textContent = decoded.colour.name;
       document.getElementById('missionColourName').textContent = decoded.colour.name;
+      document.getElementById('missionItemCount').textContent = `${itemsToBuy} similar items`;
+      document.getElementById('guestSubtitleCount').textContent = `Oongisvoce Academy of Music • ${totalPlayers}-Colour Dump & Grab Gift Exchange`;
+
+      document.querySelectorAll('.js-player-num').forEach(el => {
+        el.textContent = String(totalPlayers);
+      });
+      document.querySelectorAll('.js-item-num').forEach(el => {
+        el.textContent = String(itemsToBuy);
+      });
 
       const card = document.getElementById('colourRevealCard');
       card.style.background = decoded.colour.bg;
@@ -1308,6 +1718,25 @@
 
       document.getElementById('lockHostBtn').addEventListener('click', lockHostDashboard);
 
+      // Wire Rename Modal
+      document.getElementById('renameCancelBtn').addEventListener('click', closeRenameModal);
+      document.getElementById('renameForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (activeRenameSlotIndex === null) return;
+        const newName = document.getElementById('renameInput').value.trim();
+        if (!newName) {
+          showToast('Please enter a replacement name!');
+          return;
+        }
+        const slotIdx = activeRenameSlotIndex;
+        // Sync Step 2 input box
+        const step2Input = document.querySelector(`.guest-name-input[data-slot-index="${slotIdx}"]`);
+        if (step2Input) step2Input.value = newName;
+
+        closeRenameModal();
+        handleGuestNameChange(slotIdx, newName, true);
+      });
+
       // Wire Host Controls
       document.getElementById('resetUrlBtn').addEventListener('click', () => {
         setDefaultBaseUrl();
@@ -1316,23 +1745,25 @@
       });
 
       document.getElementById('baseUrlInput').addEventListener('input', () => {
-        if (assignments.length > 0) renderResults();
+        if (hasAnyAssignments()) renderResults();
       });
 
       document.getElementById('managerPhoneInput').addEventListener('input', () => {
-        saveStateToStorage(assignments.length === 0);
+        saveStateToStorage(!hasAnyAssignments());
       });
 
       document.getElementById('blindModeToggle').addEventListener('change', () => {
-        if (assignments.length > 0) renderResults();
+        if (hasAnyAssignments()) renderResults();
       });
+
+      document.getElementById('addGuestSlotBtn').addEventListener('click', addGuestSlot);
 
       document.getElementById('restoreSavedBtn').addEventListener('click', () => {
         showConfirm(
           'Restore Official 13 Guests?',
           'This will reload the saved 13 guests and their original secret colours and links.',
           () => {
-            loadAssignmentsFromTokens(DEFAULT_SAVED_TOKENS);
+            loadAssignmentsFromTokens(DEFAULT_SAVED_TOKENS, BASE_SLOT_COUNT);
             saveStateToStorage(false);
             showToast('✅ Restored official 13 guests & colours!');
           }
@@ -1345,7 +1776,7 @@
           'This will clear all entered guest names and the current draw from this browser.',
           () => {
             document.querySelectorAll('.guest-name-input').forEach(el => (el.value = ''));
-            assignments = [];
+            slotAssignments = Array(guestSlotCount).fill(null);
             saveStateToStorage(true);
             renderResults();
             showToast('Cleared all names.');
@@ -1356,12 +1787,12 @@
       document.getElementById('drawBtn').addEventListener('click', generateAssignments);
 
       document.getElementById('copyMasterListBtn').addEventListener('click', () => {
-        if (assignments.length === 0) return;
+        if (!hasAnyAssignments()) return;
         copyTextToClipboard(buildManagerMasterListText(), '📋 Manager Master List copied!');
       });
 
       document.getElementById('waManagerBtn').addEventListener('click', () => {
-        if (assignments.length === 0) return;
+        if (!hasAnyAssignments()) return;
         const msg = buildManagerMasterListText();
         const managerPhone = getSanitizedManagerPhone();
         openWhatsAppChat(msg, managerPhone);
