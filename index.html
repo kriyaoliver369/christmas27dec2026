@@ -187,9 +187,9 @@
               Host this single HTML file on GitHub Pages, Netlify Drop, or Vercel, then confirm the URL below so guest links work on their phones.
             </p>
           </div>
-          <!-- Blind Mode Toggle (so organizer can also play without spoilers!) -->
+          <!-- Blind Mode Toggle (ON by default to avoid accidental spoilers) -->
           <label class="inline-flex items-center gap-2.5 cursor-pointer bg-navy-800/90 px-3.5 py-2 rounded-xl border border-slate-700 shrink-0 self-start sm:self-auto">
-            <input type="checkbox" id="blindModeToggle" class="w-4 h-4 accent-champagne-400 rounded cursor-pointer" />
+            <input type="checkbox" id="blindModeToggle" checked class="w-4 h-4 accent-champagne-400 rounded cursor-pointer" />
             <span class="text-xs font-semibold text-slate-200">🙈 Hide Colours (Blind Mode)</span>
           </label>
         </div>
@@ -219,18 +219,18 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 class="text-lg font-bold text-champagne-300 flex items-center gap-2">
-              <span>👥</span> 2. Enter Guest Names (Up to 13 Players)
+              <span>👥</span> 2. Guest List (Up to 13 Players)
             </h2>
             <p class="text-xs text-slate-400 mt-0.5">
-              Each name will be randomly matched to 1 unique secret colour from the 13 colours below.
+              Saved automatically in this browser. Your official 13 assignments are pre-loaded below.
             </p>
           </div>
           <button
-            id="fillSampleBtn"
+            id="restoreSavedBtn"
             type="button"
             class="text-xs font-semibold text-champagne-300 hover:text-champagne-200 underline underline-offset-4 self-start sm:self-auto"
           >
-            Fill Sample Names
+            Restore Official 13
           </button>
         </div>
 
@@ -520,8 +520,28 @@
     // Secret key used to obfuscate guest name & colour in the URL token
     const OBFUSCATION_KEY = 'OV_XMAS_2026_JAY';
 
+    // Browser storage key (persists across refreshes & HTML updates until cleared)
+    const STORAGE_KEY = 'ov_xmas_2026_saved_draw_v1';
+
+    // Obfuscated official 13 assignments (stored as tokens, not plain text)
+    const DEFAULT_SAVED_TOKENS = [
+      'NHQxendjEBZ2dGsUc2gie3V0PTQ4JHEi',
+      'NHQxendjGHF-dXcUc2gie3V0PTQsIjh9Tw',
+      'NHQxendjFhNkeXwUc2gie3V0PSoiNj19Tw',
+      'NHQxendjFRZ0eRAafSljY20lNjQ7JCF9Tw',
+      'NHQxendjGR5rEh4UPGh7ezYzMzQiNnEi',
+      'NHQxendjFBN3fnwUc2gie3V0KDAkNTZ9Tw',
+      'NHQxendjEBB-cWZzfWZjOm1sfSsmODEzR1UQSw',
+      'NHQxendjGR57YnN-fWZjOm1sfSg4MyMzVxJP',
+      'NHQxendjEBNzYnt1Gmhteyx0ZXo9KD00EE0',
+      'NHQxendjEQ13fnZ3fWZjOm1sfTc_ID04VxJP',
+      'NHQxendjBxZ8cXoUc2gie3V0LT0pYy4',
+      'NHQxendjHR5mcWFvHmhteyx0ZXoqMzY6XBJP',
+      'NHQxendjHhpodX56Bmhteyx0ZXoqLj87EE0'
+    ];
+
     // App State
-    let assignments = []; // [{ name, colour, token }]
+    let assignments = []; // [{ name, colour, token, sent }]
     let soundEnabled = true;
     let isPreviewMode = false;
     let currentGuestReveal = null;
@@ -575,6 +595,78 @@
         console.error('Decoding failed:', err);
         return null;
       }
+    }
+
+    // =========================================================
+    // LOCAL STORAGE PERSISTENCE
+    // =========================================================
+    function saveStateToStorage(cleared = false) {
+      try {
+        const inputs = Array.from(document.querySelectorAll('.guest-name-input'));
+        const names = inputs.map(el => el.value.trim());
+        const managerPhone = document.getElementById('managerPhoneInput')?.value || '60135523869';
+        const payload = {
+          cleared,
+          names,
+          managerPhone,
+          items: assignments.map(a => ({ token: a.token, sent: !!a.sent }))
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (err) {
+        console.warn('Could not save state to localStorage:', err);
+      }
+    }
+
+    function loadAssignmentsFromTokens(tokenItems) {
+      assignments = [];
+      const inputs = document.querySelectorAll('.guest-name-input');
+      inputs.forEach(el => (el.value = ''));
+
+      tokenItems.forEach((entry, idx) => {
+        const token = typeof entry === 'string' ? entry : entry.token;
+        const sent = typeof entry === 'object' ? !!entry.sent : false;
+        const decoded = decodeSecretToken(token);
+        if (decoded) {
+          assignments.push({ name: decoded.name, colour: decoded.colour, token, sent });
+          if (inputs[idx]) inputs[idx].value = decoded.name;
+        }
+      });
+
+      renderResults();
+    }
+
+    function restoreInitialState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (saved.managerPhone && document.getElementById('managerPhoneInput')) {
+            document.getElementById('managerPhoneInput').value = saved.managerPhone;
+          }
+          if (saved.cleared) {
+            assignments = [];
+            renderResults();
+            return;
+          }
+          if (Array.isArray(saved.items) && saved.items.length > 0) {
+            loadAssignmentsFromTokens(saved.items);
+            return;
+          }
+          if (Array.isArray(saved.names)) {
+            const inputs = document.querySelectorAll('.guest-name-input');
+            saved.names.forEach((n, i) => {
+              if (inputs[i]) inputs[i].value = n || '';
+            });
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('Could not read saved state:', err);
+      }
+
+      // First visit or after clearing site data: auto-load the official 13 saved tokens
+      loadAssignmentsFromTokens(DEFAULT_SAVED_TOKENS);
+      saveStateToStorage(false);
     }
 
     // =========================================================
@@ -799,6 +891,11 @@
         grid.appendChild(wrapper);
       }
 
+      // Auto-save whenever guest names are typed
+      grid.addEventListener('input', () => {
+        saveStateToStorage(false);
+      });
+
       // Detect current URL
       setDefaultBaseUrl();
     }
@@ -848,6 +945,7 @@
           return { name, colour, token, sent: false };
         });
 
+        saveStateToStorage(false);
         renderResults();
         showToast(`🎉 Generated ${assignments.length} secret colour links!`);
         document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -947,10 +1045,12 @@
           const managerPhone = getSanitizedManagerPhone();
           openWhatsAppChat(waMsg, managerPhone);
           item.sent = true;
+          saveStateToStorage(false);
           renderResults();
         } else if (action === 'wa-guest') {
           openWhatsAppChat(waMsg);
           item.sent = true;
+          saveStateToStorage(false);
           renderResults();
         } else if (action === 'preview') {
           openGuestView(item.token, true);
@@ -1067,30 +1167,34 @@
         if (assignments.length > 0) renderResults();
       });
 
+      document.getElementById('managerPhoneInput').addEventListener('input', () => {
+        saveStateToStorage(assignments.length === 0);
+      });
+
       document.getElementById('blindModeToggle').addEventListener('change', () => {
         if (assignments.length > 0) renderResults();
       });
 
-      document.getElementById('fillSampleBtn').addEventListener('click', () => {
-        const sampleNames = [
-          'Jay Nguyen', 'Sarah', 'Daniel', 'Aisyah', 'Marcus',
-          'Chloe', 'Ryan', 'Mei Ling', 'Farah', 'Kevin',
-          'Nadia', 'Darren', 'Hannah'
-        ];
-        const inputs = document.querySelectorAll('.guest-name-input');
-        inputs.forEach((el, i) => {
-          el.value = sampleNames[i] || '';
-        });
-        showToast('Filled 13 sample names!');
+      document.getElementById('restoreSavedBtn').addEventListener('click', () => {
+        showConfirm(
+          'Restore Official 13 Guests?',
+          'This will reload the saved 13 guests and their original secret colours and links.',
+          () => {
+            loadAssignmentsFromTokens(DEFAULT_SAVED_TOKENS);
+            saveStateToStorage(false);
+            showToast('✅ Restored official 13 guests & colours!');
+          }
+        );
       });
 
       document.getElementById('clearAllBtn').addEventListener('click', () => {
         showConfirm(
           'Clear All Names & Results?',
-          'This will clear all entered guest names and the current draw.',
+          'This will clear all entered guest names and the current draw from this browser.',
           () => {
             document.querySelectorAll('.guest-name-input').forEach(el => (el.value = ''));
             assignments = [];
+            saveStateToStorage(true);
             renderResults();
             showToast('Cleared all names.');
           }
@@ -1145,6 +1249,7 @@
         openGuestView(secretToken, false);
       } else {
         document.getElementById('hostView').classList.remove('hidden');
+        restoreInitialState();
       }
     }
 
