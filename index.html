@@ -250,13 +250,21 @@
 
       <!-- Event Header Card -->
       <header class="bg-navy-900/85 backdrop-blur-md border border-champagne-400/40 rounded-3xl p-6 sm:p-8 text-center shadow-2xl relative overflow-hidden">
-        <button
-          id="lockHostBtn"
-          type="button"
-          class="absolute top-4 right-4 px-3 py-1.5 rounded-xl bg-navy-800/90 hover:bg-navy-700 border border-slate-700 text-xs font-semibold text-slate-200 transition flex items-center gap-1"
-        >
-          <span>🔒</span> Lock
-        </button>
+        <div class="absolute top-4 right-4 flex items-center gap-2">
+          <span
+            id="cloudSyncBadge"
+            class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-navy-800/90 border border-slate-700 text-[11px] font-semibold text-slate-300"
+          >
+            ☁️ Checking...
+          </span>
+          <button
+            id="lockHostBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl bg-navy-800/90 hover:bg-navy-700 border border-slate-700 text-xs font-semibold text-slate-200 transition flex items-center gap-1"
+          >
+            <span>🔒</span> Lock
+          </button>
+        </div>
 
         <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/30 text-champagne-300 text-xs font-semibold tracking-wider uppercase mb-3">
           <span>✨ Organizer Control Panel</span>
@@ -674,6 +682,8 @@
     // App State
     // slotAssignments is aligned 1-to-1 with the input boxes (index 0..guestSlotCount-1).
     // Each entry is either null (unassigned) or { name, colour, token, sent }.
+    const GATE_PASSCODE_SESSION_KEY = 'ov_xmas_2026_host_pass';
+    const CLOUD_API_PATH = '/api/state';
     let guestSlotCount = BASE_SLOT_COUNT;
     let slotAssignments = Array(BASE_SLOT_COUNT).fill(null);
     let soundEnabled = true;
@@ -681,6 +691,8 @@
     let currentGuestReveal = null;
     let hostInitialized = false;
     let activeRenameSlotIndex = null;
+    let cloudSyncEnabled = false;
+    let cloudSaveTimer = null;
 
     // =========================================================
     // ORGANIZER GATE VERIFICATION
@@ -717,11 +729,14 @@
         restoreInitialState();
         hostInitialized = true;
       }
+      // Pull latest saved list from Cloudflare KV (if configured)
+      syncLoadFromCloud();
     }
 
     function lockHostDashboard() {
       try {
         sessionStorage.removeItem(GATE_SESSION_KEY);
+        sessionStorage.removeItem(GATE_PASSCODE_SESSION_KEY);
       } catch (err) {}
       document.getElementById('hostView').classList.add('hidden');
       document.getElementById('gatePasswordInput').value = '';
@@ -814,36 +829,179 @@
     }
 
     // =========================================================
-    // LOCAL STORAGE PERSISTENCE
+    // LOCAL STORAGE + CLOUDFLARE KV CLOUD SYNC
     // =========================================================
-    function saveStateToStorage(cleared = false) {
-      try {
-        const inputs = Array.from(document.querySelectorAll('.guest-name-input'));
-        const names = inputs.map(el => el.value.trim());
-        const managerPhone = document.getElementById('managerPhoneInput')?.value || '60135523869';
-        const items = slotAssignments
-          .map((a, slot) => {
-            if (!a) return null;
-            return {
-              slot,
-              token: a.token,
-              colourId: a.colour.id,
-              name: a.name,
-              sent: !!a.sent
-            };
-          })
-          .filter(Boolean);
+    function setCloudSyncBadge(state, text) {
+      const badge = document.getElementById('cloudSyncBadge');
+      if (!badge) return;
+      badge.className = 'hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition ';
+      if (state === 'synced') {
+        badge.className += 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300';
+      } else if (state === 'saving') {
+        badge.className += 'bg-amber-500/15 border-amber-400/40 text-amber-200';
+      } else {
+        badge.className += 'bg-navy-800/90 border-slate-700 text-slate-400';
+      }
+      badge.textContent = text;
+    }
 
-        const payload = {
-          cleared,
-          slotCount: guestSlotCount,
-          names,
-          managerPhone,
-          items
-        };
+    function getSessionPasscode() {
+      try {
+        return sessionStorage.getItem(GATE_PASSCODE_SESSION_KEY) || '';
+      } catch (err) {
+        return '';
+      }
+    }
+
+    function buildStatePayload(cleared = false) {
+      const inputs = Array.from(document.querySelectorAll('.guest-name-input'));
+      const names = inputs.map(el => el.value.trim());
+      const managerPhone = document.getElementById('managerPhoneInput')?.value || '60135523869';
+      const items = slotAssignments
+        .map((a, slot) => {
+          if (!a) return null;
+          return {
+            slot,
+            token: a.token,
+            colourId: a.colour.id,
+            name: a.name,
+            sent: !!a.sent
+          };
+        })
+        .filter(Boolean);
+
+      return {
+        cleared,
+        slotCount: guestSlotCount,
+        names,
+        managerPhone,
+        items
+      };
+    }
+
+    function saveStateToStorage(cleared = false, skipCloud = false) {
+      const payload = buildStatePayload(cleared);
+      try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch (err) {
         console.warn('Could not save state to localStorage:', err);
+      }
+
+      if (!skipCloud && cloudSyncEnabled) {
+        scheduleCloudSave(payload);
+      }
+    }
+
+    function scheduleCloudSave(payload) {
+      const passcode = getSessionPasscode();
+      if (!passcode || window.location.protocol === 'file:') return;
+
+      setCloudSyncBadge('saving', '☁️ Saving...');
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(() => {
+        pushStateToCloud(payload);
+      }, 450);
+    }
+
+    async function pushStateToCloud(payload) {
+      const passcode = getSessionPasscode();
+      if (!passcode || window.location.protocol === 'file:') return;
+
+      try {
+        const res = await fetch(CLOUD_API_PATH, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Organizer-Passcode': passcode
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (res.ok) {
+          cloudSyncEnabled = true;
+          setCloudSyncBadge('synced', '☁️ Cloud Synced');
+        } else if (res.status === 503 || res.status === 404) {
+          cloudSyncEnabled = false;
+          setCloudSyncBadge('local', '💾 Local Only');
+        } else {
+          setCloudSyncBadge('local', '⚠️ Sync Error');
+        }
+      } catch (err) {
+        setCloudSyncBadge('local', '💾 Offline (Local)');
+      }
+    }
+
+    async function syncLoadFromCloud() {
+      if (window.location.protocol === 'file:') {
+        cloudSyncEnabled = false;
+        setCloudSyncBadge('local', '💾 Local File');
+        return;
+      }
+
+      const passcode = getSessionPasscode();
+      if (!passcode) {
+        cloudSyncEnabled = false;
+        setCloudSyncBadge('local', '💾 Local Only');
+        return;
+      }
+
+      setCloudSyncBadge('saving', '☁️ Syncing...');
+      try {
+        const res = await fetch(CLOUD_API_PATH, {
+          method: 'GET',
+          headers: {
+            'X-Organizer-Passcode': passcode
+          }
+        });
+
+        if (res.status === 503 || res.status === 404) {
+          cloudSyncEnabled = false;
+          setCloudSyncBadge('local', '💾 Local Only');
+          return;
+        }
+
+        if (!res.ok) {
+          cloudSyncEnabled = false;
+          setCloudSyncBadge('local', '💾 Local Only');
+          return;
+        }
+
+        const data = await res.json();
+        cloudSyncEnabled = true;
+
+        if (data && data.state) {
+          const saved = data.state;
+          if (saved.managerPhone && document.getElementById('managerPhoneInput')) {
+            document.getElementById('managerPhoneInput').value = saved.managerPhone;
+          }
+          if (saved.cleared) {
+            guestSlotCount = Math.max(BASE_SLOT_COUNT, Math.min(MAX_SLOT_COUNT, saved.slotCount || BASE_SLOT_COUNT));
+            slotAssignments = Array(guestSlotCount).fill(null);
+            renderGuestInputs();
+            renderColourPalette();
+            updateSlotCountersUI();
+            renderResults();
+          } else if (Array.isArray(saved.items) && saved.items.length > 0) {
+            const count = Math.max(DEFAULT_SAVED_TOKENS.length, saved.slotCount || 0, (saved.names || []).length);
+            loadAssignmentsFromTokens(saved.items, count);
+            if (Array.isArray(saved.names)) {
+              const inputs = document.querySelectorAll('.guest-name-input');
+              saved.names.forEach((n, i) => {
+                if (inputs[i] && !inputs[i].value && n) inputs[i].value = n;
+              });
+            }
+            mergeMissingBuiltInDefaults();
+          }
+          // Mirror cloud state into localStorage without re-triggering a cloud write
+          saveStateToStorage(Boolean(saved.cleared), true);
+          setCloudSyncBadge('synced', '☁️ Cloud Synced');
+        } else {
+          // Cloud KV is brand new & empty — upload current 15 guests to initialize it!
+          await pushStateToCloud(buildStatePayload(!hasAnyAssignments()));
+        }
+      } catch (err) {
+        cloudSyncEnabled = false;
+        setCloudSyncBadge('local', '💾 Local Only');
       }
     }
 
@@ -1745,12 +1903,14 @@
         const errorEl = document.getElementById('gateErrorMsg');
         const gateCard = document.getElementById('gateCard');
 
-        const ok = await verifyGatePasscode(inputEl.value);
+        const enteredPasscode = String(inputEl.value || '').trim();
+        const ok = await verifyGatePasscode(enteredPasscode);
         if (ok) {
           errorEl.classList.add('hidden');
           inputEl.value = '';
           try {
             sessionStorage.setItem(GATE_SESSION_KEY, '1');
+            sessionStorage.setItem(GATE_PASSCODE_SESSION_KEY, enteredPasscode);
           } catch (err) {}
           openHostDashboard();
           showToast('🔓 Organizer Dashboard unlocked!');
