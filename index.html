@@ -331,7 +331,7 @@
             type="button"
             class="text-xs font-semibold text-champagne-300 hover:text-champagne-200 underline underline-offset-4 self-start sm:self-auto shrink-0"
           >
-            Restore Official 13
+            Restore Official 15
           </button>
         </div>
 
@@ -652,7 +652,7 @@
     // Browser storage key (persists across refreshes & HTML updates until cleared)
     const STORAGE_KEY = 'ov_xmas_2026_saved_draw_v1';
 
-    // Obfuscated official 13 assignments (stored as tokens, not plain text)
+    // Obfuscated official 15 assignments (original 13 + MARILYN=Teal, SATRIAH=Maroon)
     const DEFAULT_SAVED_TOKENS = [
       'NHQxendjEBZ2dGsUc2gie3V0PTQ4JHEi',
       'NHQxendjGHF-dXcUc2gie3V0PTQsIjh9Tw',
@@ -666,7 +666,9 @@
       'NHQxendjEQ13fnZ3fWZjOm1sfTc_ID04VxJP',
       'NHQxendjBxZ8cXoUc2gie3V0LT0pYy4',
       'NHQxendjHR5mcWFvHmhteyx0ZXoqMzY6XBJP',
-      'NHQxendjHhpodX56Bmhteyx0ZXoqLj87EE0'
+      'NHQxendjHhpodX56Bmhteyx0ZXoqLj87EE0',
+      'NHQxendjHh5geX5vEWhteyx0ZXo5JDIzEBwQQn1wcGwy', // #14 MARILYN (Teal)
+      'NHQxendjAB5mYnt3F2hteyx0ZXogICEwXV4QGn0-Y2N-YyI'  // #15 SATRIAH (Maroon)
     ];
 
     // App State
@@ -899,6 +901,50 @@
       renderResults();
     }
 
+    function mergeMissingBuiltInDefaults() {
+      // Automatically add any newly baked-in official guests (e.g. #14 MARILYN, #15 SATRIAH)
+      // into an existing browser cache without overwriting existing renames or Sent badges.
+      const usedColours = new Set(slotAssignments.filter(Boolean).map(a => a.colour.id));
+      let addedAny = false;
+
+      DEFAULT_SAVED_TOKENS.slice(BASE_SLOT_COUNT).forEach((token) => {
+        const decoded = decodeSecretToken(token);
+        if (!decoded || usedColours.has(decoded.colour.id)) return;
+
+        // Place in first empty slot >= BASE_SLOT_COUNT, or append a new slot
+        let targetSlot = -1;
+        for (let i = BASE_SLOT_COUNT; i < guestSlotCount; i++) {
+          if (!slotAssignments[i]) {
+            targetSlot = i;
+            break;
+          }
+        }
+        if (targetSlot === -1) {
+          if (guestSlotCount >= MAX_SLOT_COUNT) return;
+          targetSlot = guestSlotCount;
+          guestSlotCount += 1;
+          slotAssignments.push(null);
+        }
+
+        slotAssignments[targetSlot] = {
+          name: decoded.name,
+          colour: decoded.colour,
+          token,
+          sent: false
+        };
+        usedColours.add(decoded.colour.id);
+        addedAny = true;
+      });
+
+      if (addedAny) {
+        renderColourPalette();
+        renderGuestInputs(false);
+        updateSlotCountersUI();
+        renderResults();
+        saveStateToStorage(false);
+      }
+    }
+
     function restoreInitialState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -917,7 +963,7 @@
             return;
           }
           if (Array.isArray(saved.items) && saved.items.length > 0) {
-            const count = Math.max(BASE_SLOT_COUNT, saved.slotCount || 0, (saved.names || []).length);
+            const count = Math.max(DEFAULT_SAVED_TOKENS.length, saved.slotCount || 0, (saved.names || []).length);
             loadAssignmentsFromTokens(saved.items, count);
             // Restore any typed names in unassigned extra boxes too
             if (Array.isArray(saved.names)) {
@@ -926,6 +972,7 @@
                 if (inputs[i] && !inputs[i].value && n) inputs[i].value = n;
               });
             }
+            mergeMissingBuiltInDefaults();
             return;
           }
           if (Array.isArray(saved.names)) {
@@ -945,8 +992,8 @@
         console.warn('Could not read saved state:', err);
       }
 
-      // First visit or after clearing site data: auto-load the official 13 saved tokens
-      loadAssignmentsFromTokens(DEFAULT_SAVED_TOKENS, BASE_SLOT_COUNT);
+      // First visit or after clearing site data: auto-load all official saved tokens (15)
+      loadAssignmentsFromTokens(DEFAULT_SAVED_TOKENS, DEFAULT_SAVED_TOKENS.length);
       saveStateToStorage(false);
     }
 
@@ -1760,12 +1807,12 @@
 
       document.getElementById('restoreSavedBtn').addEventListener('click', () => {
         showConfirm(
-          'Restore Official 13 Guests?',
-          'This will reload the saved 13 guests and their original secret colours and links.',
+          'Restore Official 15 Guests?',
+          'This will reload the saved 15 guests (original 13 + MARILYN & SATRIAH) and their official secret colours and links.',
           () => {
-            loadAssignmentsFromTokens(DEFAULT_SAVED_TOKENS, BASE_SLOT_COUNT);
+            loadAssignmentsFromTokens(DEFAULT_SAVED_TOKENS, DEFAULT_SAVED_TOKENS.length);
             saveStateToStorage(false);
-            showToast('✅ Restored official 13 guests & colours!');
+            showToast('✅ Restored official 15 guests & colours!');
           }
         );
       });
