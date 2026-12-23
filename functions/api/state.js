@@ -74,6 +74,7 @@ export async function onRequestPut(context) {
 
     const payload = {
       cleared: Boolean(body.cleared),
+      defaultsMerged: Boolean(body.defaultsMerged),
       slotCount: Number.isInteger(body.slotCount) ? body.slotCount : 15,
       names: Array.isArray(body.names) ? body.names.map((n) => String(n || '')) : [],
       managerPhone: String(body.managerPhone || '60135523869'),
